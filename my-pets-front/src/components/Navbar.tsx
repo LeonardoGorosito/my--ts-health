@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import { Menu, X, Bell, Syringe, Pill, Tablets, CalendarClock } from 'lucide-react'
+import { Menu, X, Bell, Syringe, Pill, Tablets, CalendarClock, ScanLine } from 'lucide-react'
 import { treatmentStatus } from '../lib/treatments'
 import { daysFromToday } from '../lib/dates'
 import type { Treatment } from '../lib/treatments'
@@ -16,7 +16,8 @@ export type Alert = {
   id: string;
   petId?: string;
   petName: string;
-  type: 'VACCINE' | 'DEWORMING' | 'TREATMENT' | 'APPOINTMENT';
+  type: 'VACCINE' | 'DEWORMING' | 'TREATMENT' | 'APPOINTMENT' | 'SCAN';
+  link?: string; // destino del aviso (por defecto, el perfil de la mascota)
   name: string;
   detail?: string; // texto ya armado (turnos: "Mañana a las 10:30")
   dueDate: Date;
@@ -82,18 +83,18 @@ const NotificationDropdown = ({ alerts, onOpenFullModal }: { alerts: Alert[], on
                 {alerts.map((alert) => (
                   <Link 
                     key={alert.id}
-                    to={`/app/pets/${alert.petId}`} 
+                    to={alert.link ?? `/app/pets/${alert.petId}`} 
                     onClick={() => setIsOpen(false)}
                     className="p-4 border-b border-gray-50 dark:border-gray-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors flex gap-3 items-start"
                   >
-                    <div className={`p-2 rounded-full ${alert.type === 'APPOINTMENT' ? 'bg-sky-100 text-sky-700' : alert.type === 'VACCINE' ? 'bg-blue-100 text-blue-600' : alert.type === 'TREATMENT' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-600'}`}>
-                      {alert.type === 'APPOINTMENT' ? <CalendarClock size={16} /> : alert.type === 'VACCINE' ? <Syringe size={16} /> : alert.type === 'TREATMENT' ? <Tablets size={16} /> : <Pill size={16} />}
+                    <div className={`p-2 rounded-full ${alert.type === 'SCAN' ? 'bg-amber-100 text-amber-800' : alert.type === 'APPOINTMENT' ? 'bg-sky-100 text-sky-700' : alert.type === 'VACCINE' ? 'bg-blue-100 text-blue-600' : alert.type === 'TREATMENT' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-600'}`}>
+                      {alert.type === 'SCAN' ? <ScanLine size={16} /> : alert.type === 'APPOINTMENT' ? <CalendarClock size={16} /> : alert.type === 'VACCINE' ? <Syringe size={16} /> : alert.type === 'TREATMENT' ? <Tablets size={16} /> : <Pill size={16} />}
                     </div>
                     <div className="flex-1">
                       <p className="text-sm text-gray-800 dark:text-gray-200">
-                        <span className="font-bold">{alert.petName}</span> {alert.type === 'APPOINTMENT' ? 'tiene turno:' : alert.type === 'TREATMENT' ? 'termina su tratamiento:' : 'necesita:'} {alert.name}
+                        <span className="font-bold">{alert.petName}</span> {alert.type === 'SCAN' ? '·' : alert.type === 'APPOINTMENT' ? 'tiene turno:' : alert.type === 'TREATMENT' ? 'termina su tratamiento:' : 'necesita:'} {alert.name}
                       </p>
-                      <p className={`text-xs font-semibold mt-1 ${alert.type === 'APPOINTMENT' ? 'text-sky-700 dark:text-sky-300' : alert.daysLeft <= 0 ? 'text-red-500' : 'text-amber-500'}`}>
+                      <p className={`text-xs font-semibold mt-1 ${alert.type === 'SCAN' ? 'text-amber-700 dark:text-amber-300' : alert.type === 'APPOINTMENT' ? 'text-sky-700 dark:text-sky-300' : alert.daysLeft <= 0 ? 'text-red-500' : 'text-amber-500'}`}>
                         {alert.detail ?? getDaysText(alert.daysLeft, alert.type)}
                       </p>
                     </div>
@@ -133,6 +134,13 @@ export default function Navbar() {
       return r.data
     },
     enabled: !!user
+  })
+
+  const { data: scans } = useQuery<{ id: string; createdAt: string; wasLost: boolean; lat: number | null; message: string | null; pet: { id: string; name: string } }[]>({
+    queryKey: ['scans', 'unread'],
+    queryFn: async () => (await api.get('/pets/scans/unread')).data,
+    enabled: !!user,
+    refetchInterval: 60_000,
   })
 
   const alerts = useMemo(() => {
@@ -189,8 +197,19 @@ export default function Navbar() {
       })
     })
 
+    // 5. Escaneos de la placa QR sin ver (van primero: pueden ser urgentes)
+    scans?.forEach((s) => {
+      const mins = Math.max(1, Math.round((Date.now() - new Date(s.createdAt).getTime()) / 60_000))
+      const ago = mins < 60 ? `Hace ${mins} min` : mins < 1440 ? `Hace ${Math.round(mins / 60)} h` : `Hace ${Math.round(mins / 1440)} días`
+      newAlerts.push({
+        id: `scan-${s.id}`, petId: s.pet.id, petName: s.pet.name, type: 'SCAN',
+        name: s.lat != null ? 'compartieron dónde está' : s.message ? 'te dejaron un mensaje' : s.wasLost ? 'escanearon su placa (modo perdida)' : 'escanearon su placa',
+        detail: ago, link: `/app/qr?pet=${s.pet.id}&tab=escaneos`, dueDate: new Date(s.createdAt), status: 'UPCOMING', daysLeft: -10_000,
+      })
+    })
+
     return newAlerts.sort((a, b) => a.daysLeft - b.daysLeft)
-  }, [pets])
+  }, [pets, scans])
 
 
   return (

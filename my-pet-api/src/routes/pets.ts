@@ -40,6 +40,7 @@ type WithClinicPatients = {
 }
 const flattenAppointments = <T extends WithClinicPatients>({ clinicPatients, ...pet }: T) => ({
   ...pet,
+  linkedClinics: clinicPatients.map((cp) => cp.clinic.name), // para la placa ("mostrar su veterinaria")
   clinicDocuments: clinicPatients.flatMap((cp) => (cp.documents ?? []).map((d) => ({ ...d, clinicName: cp.clinic.name }))),
   upcomingAppointments: clinicPatients
     .flatMap((cp) => cp.appointments.map((a) => ({ ...a, clinicName: cp.clinic.name, clinicPhone: cp.clinic.phone, clinicAddress: cp.clinic.address })))
@@ -253,47 +254,7 @@ export default async function petRoutes(app: FastifyInstance) {
   // =========================================================================
   // 6. PLACA PÚBLICA (GET /pets/public/:id) - ¡SIN AUTH Y ADENTRO DE LA FUNCIÓN!
   // =========================================================================
-  app.get('/public/:id', async (req, reply) => {
-    try {
-      const { id } = req.params as { id: string }
-
-      const pet = await prisma.pet.findUnique({
-        where: { id },
-        include: {
-          owner: { select: { name: true, email: true, phone: true, address: true } }
-        }
-      })
-
-      if (!pet) return reply.status(404).send({ message: 'Mascota no encontrada' })
-
-      // Solo devolvemos lo que la placa necesita (nada de ownerId, fechas internas, etc.)
-      // El teléfono se muestra si el dueño lo habilitó, o mientras la mascota esté perdida
-      // (al activar el modo perdida el dueño acepta mostrarlo: es la forma más rápida de contacto)
-      const showPhone = pet.showPhonePublicly || pet.isLost
-      return reply.send({
-        id: pet.id,
-        name: pet.name,
-        species: pet.species,
-        breed: pet.breed,
-        gender: pet.gender,
-        specialNeeds: pet.specialNeeds,
-        profileImageUrl: pet.profileImageUrl,
-        bannerImageUrl: pet.bannerImageUrl,
-        isLost: pet.isLost,
-        lostSince: pet.lostSince,
-        lostMessage: pet.lostMessage,
-        owner: {
-          name: pet.owner.name,
-          email: pet.owner.email,
-          phone: showPhone ? pet.owner.phone : null,
-          address: pet.showAddressPublicly ? pet.owner.address : null
-        }
-      })
-    } catch (error) {
-      req.log.error(error)
-      return reply.status(500).send({ message: 'Error al obtener la mascota pública' })
-    }
-  })
+  // La página pública de la placa QR vive en src/routes/tag.ts
 
   // =========================================================================
   // 7. MODO PERDIDA (PUT /pets/:id/lost) - Activa o desactiva el aviso en la placa QR

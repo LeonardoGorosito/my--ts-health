@@ -32,7 +32,6 @@ import { Loader } from '../../components/Loader'
 import { AddMedicalModal } from '../../components/AddMedicalModal' 
 import { AddVaccineModal } from '../../components/AddVaccineModal'
 import { AddDewormingModal } from '../../components/AddDewormingModal'
-import { PetQrModal } from '../../components/PetQrModal' // <--- Importamos el modal del QR
 import { useSubscription } from '../../hooks/useSubscription'
 import { AddWeightModal } from '../../components/AddWeightModal'
 import type { WeightRecordItem } from '../../components/AddWeightModal'
@@ -127,7 +126,6 @@ export function PetProfile() {
   const [isMedicalModalOpen, setIsMedicalModalOpen] = useState(false)
   const [isVaccineModalOpen, setIsVaccineModalOpen] = useState(false)
   const [isDewormingModalOpen, setIsDewormingModalOpen] = useState(false) 
-  const [isQrModalOpen, setIsQrModalOpen] = useState(false) // <--- CORREGIDO: Ahora está donde debe estar
   const [isLostModalOpen, setIsLostModalOpen] = useState(false)
 
   // Registro que se está editando (null = el modal crea uno nuevo)
@@ -341,15 +339,16 @@ export function PetProfile() {
               <span className="hidden md:inline">Ficha PDF</span>
           </Link>
 
-          <button 
-              onClick={() => setIsQrModalOpen(true)}
+          {/* Lleva a la sección Placa QR con esta mascota elegida (diseño, qué muestra y escaneos) */}
+          <Link
+              to={`/app/qr?pet=${pet.id}`}
               className="bg-black/20 hover:bg-emerald-600 text-white p-2 md:px-4 rounded-full backdrop-blur-sm transition-all flex items-center gap-2 font-semibold text-sm shadow-lg"
-              title="Ver placa QR"
-              aria-label="Ver placa QR"
+              title="Placa QR"
+              aria-label={`Placa QR de ${pet.name}`}
           >
-              <QrCode size={16} /> 
+              <QrCode size={16} aria-hidden="true" />
               <span className="hidden md:inline">Placa QR</span>
-          </button>
+          </Link>
 
           <button 
               onClick={openEditPet} 
@@ -861,7 +860,6 @@ export function PetProfile() {
       
       {/* Modal nuevo del QR */}
       <LostModeModal isOpen={isLostModalOpen} onClose={() => setIsLostModalOpen(false)} pet={pet} onSuccess={fetchPet} />
-      <PetQrModal isOpen={isQrModalOpen} onClose={() => setIsQrModalOpen(false)} petId={pet.id} petName={pet.name} />
 
     </div>
   )

@@ -71,6 +71,16 @@ model Pet {
   weight              String?
   showPhonePublicly   Boolean         @default(false)
   showAddressPublicly Boolean         @default(false)
+  // --- PLACA QR: qué ve quien la escanea (ver src/routes/tag.ts) ---
+  showEmailPublicly   Boolean         @default(true)
+  showClinicPublicly  Boolean         @default(false) // veterinaria vinculada (nombre y teléfono)
+  publicMessage       String? // mensaje fijo ("es sordo, no lo persigas")
+  emergencyName       String? // segundo contacto (familiar, vecino)
+  emergencyPhone      String?
+  lostReward          String? // solo se muestra en modo perdida
+  scanAlerts          Boolean         @default(true) // avisar escaneos fuera del modo perdida (en modo perdida, siempre)
+  tagStyle            Json? // diseño de la placa (forma, tamaño, colores, reverso)
+  tagScans            TagScan[]
   // --- MODO MASCOTA PERDIDA ---
   isLost              Boolean         @default(false)
   lostSince           DateTime?
@@ -952,4 +962,32 @@ model ConsentTemplate {
   clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
   @@unique([clinicId, title])
+}
+
+// ==========================================================
+// ESCANEOS DE LA PLACA QR
+// Cada vez que alguien (que no es de la familia) abre la página pública queda un registro.
+// La ubicación y el mensaje solo existen si quien escanea los comparte a propósito.
+// token: lo recibe solo ese navegador, para sumar la ubicación o el mensaje a su escaneo.
+// ==========================================================
+model TagScan {
+  id          String    @id @default(cuid())
+  petId       String
+  token       String    @unique
+  wasLost     Boolean   @default(false)
+  lat         Float?
+  lng         Float?
+  accuracy    Float? // metros
+  locatedAt   DateTime?
+  finderName  String?
+  finderPhone String?
+  message     String?
+  messagedAt  DateTime?
+  readAt      DateTime? // el dueño lo vio en la app
+  emailedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId, createdAt])
 }

@@ -24,6 +24,18 @@ Un video por función, armado a partir de todo lo que se fue sumando a la app (h
 - **Qué grabar:** el escaneo con un celular real y la página pública (`/public/pet/...`).
 - **Dato para remarcar:** la placa funciona siempre, aunque no tengas un plan activo.
 
+### 35. "Escanearon la placa de Toby"
+- **Qué resuelve:** cuando alguien escanea la placa, la familia recibe un aviso al instante. Quien encontró a la mascota puede compartir dónde está con un botón o dejar un mensaje, aunque el dueño no muestre su teléfono.
+- **Gancho:** *"Tu perro se perdió. Tu celular vibra: alguien acaba de escanear su placa, a 3 cuadras."*
+- **Guion:** perro en la plaza → una persona escanea la placa → toca "Compartir dónde estoy" → en el celular del dueño aparece el aviso con el link al mapa → reencuentro.
+- **Qué grabar:** la página pública en un celular (manos reales), el aviso en la campanita y el mail, y la pestaña Escaneos.
+
+### 36. Diseñá la placa como quieras
+- **Qué resuelve:** forma de hueso, redonda o rectangular, colores con aviso si el QR no se va a leer, reverso con teléfonos, y descarga en SVG para grabarla en metal.
+- **Gancho:** *"De la pantalla al collar: tu placa grabada en metal."*
+- **Guion:** elegir forma y colores → aparece "Buen contraste" → descargar SVG → plano de la placa grabada con láser colgando del collar.
+- **Qué grabar:** la pestaña Diseño y, si se puede, una placa real grabada.
+
 ### 2. Modo mascota perdida en un toque
 - **Qué resuelve:** con un toque, la placa pasa a mostrar un aviso rojo de "¡Estoy perdido/a!" con tu mensaje (dónde se perdió, si es asustadiza, si hay recompensa).
 - **Gancho:** *"Un botón que cambia todo cuando más lo necesitás."*

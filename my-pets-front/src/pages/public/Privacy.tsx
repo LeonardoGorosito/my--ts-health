@@ -63,12 +63,16 @@ const sections: LegalSection[] = [
           La placa de cada mascota es una página <strong>pública</strong>: cualquier persona que escanee el código QR o tenga el link puede verla, sin necesidad de una cuenta. No la indexamos en buscadores.
         </p>
         <ul>
-          <li><strong>Siempre se muestran:</strong> el nombre, la foto, la raza, el sexo y las necesidades especiales de la mascota, tu nombre y tu email de contacto.</li>
-          <li><strong>Tu teléfono</strong> se muestra solo si lo habilitás en la configuración de la mascota, o mientras esté activado el <strong>modo mascota perdida</strong>.</li>
-          <li><strong>Tu dirección</strong> se muestra solo si la habilitás.</li>
-          <li>Si activás el modo mascota perdida, también se muestran la fecha y el mensaje que escribas.</li>
+          <li><strong>Siempre se muestran:</strong> el nombre, la foto, la raza, el sexo y las necesidades especiales de la mascota, y tu nombre.</li>
+          <li><strong>Tu email</strong> se muestra salvo que lo ocultes en la sección Placa QR.</li>
+          <li><strong>Tu teléfono</strong> se muestra solo si lo habilitás, o mientras esté activado el <strong>modo mascota perdida</strong>.</li>
+          <li><strong>Tu dirección</strong>, el <strong>segundo contacto</strong> que cargues (nombre y teléfono), el <strong>mensaje</strong> que escribas y la <strong>veterinaria vinculada</strong> se muestran solo si los cargás o habilitás.</li>
+          <li>Si activás el modo mascota perdida, también se muestran la fecha, el mensaje y la recompensa que escribas.</li>
         </ul>
         <p>El historial médico, las vacunas, la medicación y los archivos adjuntos <strong>nunca</strong> se muestran en la placa.</p>
+        <p>
+          <strong>Escaneos y avisos:</strong> cuando alguien que no es de tu familia abre la placa, guardamos la fecha y la hora y si la mascota estaba en modo perdida, y te avisamos en la aplicación y por email. No guardamos la dirección IP ni otros datos de esa persona. Si quien la encuentra toca “Compartir dónde estoy”, el navegador le pide permiso y guardamos su ubicación aproximada; si te deja un mensaje, guardamos el texto y el nombre y teléfono que elija dejar. Esos datos los ve solo tu familia en PetHealth, y los cede quien encontró a la mascota para que puedas recuperarla. La página se lo explica antes de que los mande.
+        </p>
       </>
     ),
   },
