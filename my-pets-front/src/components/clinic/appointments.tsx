@@ -3,7 +3,7 @@ import type React from 'react'
 import { Link } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
-import { AlertTriangle, Check, MessageCircle, Pencil, Plus, Stethoscope, UserPlus, X } from 'lucide-react'
+import { AlertTriangle, Check, MessageCircle, Pencil, Plus, Receipt, Stethoscope, UserPlus, X } from 'lucide-react'
 import { api } from '../../lib/axios'
 import { STATUS_CLASS, STATUS_LABEL, apiMessage, canClinical, fullName, localDay, reminderText, timeOf, useClinicVets, waLink } from '../../lib/clinic'
 import type { Appointment, AppointmentStatus, ClinicRole } from '../../lib/clinic'
@@ -311,6 +311,11 @@ export function AppointmentRow({ a, clinicId, clinicName, role, showDate = false
         {canClinical(role) && (a.status === 'CHECKED_IN' || a.status === 'ATTENDED') && !a.recordId && (
           <Link to={`/clinica/pacientes/${a.patient.id}/consulta/nueva?turno=${a.id}`} className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">
             <Stethoscope size={14} aria-hidden="true" /> Cargar consulta
+          </Link>
+        )}
+        {a.status === 'ATTENDED' && (
+          <Link to={`/clinica/caja/cobros/nuevo?turno=${a.id}${a.recordId ? `&consulta=${a.recordId}` : ''}`} className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-gray-800 ring-1 ring-gray-300 hover:bg-gray-50 dark:text-gray-200 dark:ring-zinc-700 dark:hover:bg-zinc-800">
+            <Receipt size={14} aria-hidden="true" /> Cobrar
           </Link>
         )}
         {wa && (

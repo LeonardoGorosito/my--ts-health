@@ -41,6 +41,13 @@ import { ClinicHospital } from '../pages/clinic/ClinicHospital'
 import { HospitalizationPage } from '../pages/clinic/HospitalizationPage'
 import { ClinicStock, StockProductPage } from '../pages/clinic/ClinicStock'
 import { DocumentPage } from '../pages/public/DocumentPage'
+import { ReceiptPage } from '../pages/public/ReceiptPage'
+import { CashLayout } from '../pages/clinic/billing/CashLayout'
+import { CashDay } from '../pages/clinic/billing/CashDay'
+import { SalesList, SaleDetail } from '../pages/clinic/billing/Sales'
+import { SaleForm } from '../pages/clinic/billing/SaleForm'
+import { Prices } from '../pages/clinic/billing/Prices'
+import { Reports } from '../pages/clinic/billing/Reports'
 import { AdminPlans } from '../pages/AdminPlans'
 
 // ------------------------------------------------------------------
@@ -93,6 +100,7 @@ export function AppRouter() {
       <Route path="/vet/:token" element={<VetRecord />} />
       {/* Receta o certificado veterinario: verificación pública (QR) e impresión */}
       <Route path="/documento/:code" element={<DocumentPage />} />
+      <Route path="/recibo/:code" element={<ReceiptPage />} />
       {/* Invitación de la familia: funciona con o sin sesión iniciada */}
       <Route path="/invitacion/:token" element={<AcceptInvite />} />
       {/* Invitación al equipo de una veterinaria (con o sin sesión) */}
@@ -135,6 +143,14 @@ export function AppRouter() {
           <Route path="internacion/:id" element={<HospitalizationPage />} />
           <Route path="stock" element={<ClinicStock />} />
           <Route path="stock/:id" element={<StockProductPage />} />
+          <Route path="caja" element={<CashLayout />}>
+            <Route index element={<CashDay />} />
+            <Route path="cobros" element={<SalesList />} />
+            <Route path="cobros/nuevo" element={<SaleForm />} />
+            <Route path="cobros/:id" element={<SaleDetail />} />
+            <Route path="precios" element={<Prices />} />
+            <Route path="reportes" element={<Reports />} />
+          </Route>
           <Route path="clientes" element={<ClinicClients />} />
           <Route path="clientes/:clientId" element={<ClinicClientDetail />} />
           <Route path="pacientes/:patientId" element={<ClinicPatient />} />

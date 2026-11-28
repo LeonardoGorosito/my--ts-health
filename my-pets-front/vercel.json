@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(vet|invitacion|documento)/(.*)",
+      "source": "/(vet|invitacion|documento|recibo)/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

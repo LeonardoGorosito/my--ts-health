@@ -10,6 +10,7 @@ import { breedOrDefault, speciesName } from '../../lib/species'
 import { SpeciesIcon } from '../../components/SpeciesIcon'
 import { ClientFormModal, PatientFormModal } from '../../components/clinic/forms'
 import { NewClientModal } from '../../components/clinic/NewClientModal'
+import { ClientAccount } from '../../components/clinic/ClientAccount'
 import { card, dangerLink, inputClass, primaryButton, secondaryButton } from '../../components/clinic/ui'
 import type { ClinicOutlet } from './ClinicShell'
 
@@ -167,6 +168,8 @@ export function ClinicClientDetail() {
           </ul>
         )}
       </section>
+
+      <ClientAccount clinicId={clinicId} clientId={client.id} />
 
       {editing && <ClientFormModal clinicId={clinicId} client={client} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refetch() }} />}
       {creatingPatient && (

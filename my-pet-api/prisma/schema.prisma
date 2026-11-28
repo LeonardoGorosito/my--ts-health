@@ -293,6 +293,10 @@ model Clinic {
   hospitalizations Hospitalization[]
   stockLots        StockLot[]
   stockMovements   StockMovement[]
+  services         ClinicService[]
+  sales            Sale[]
+  payments         Payment[]
+  cashSessions     CashSession[]
 }
 
 model ClinicMember {
@@ -354,6 +358,7 @@ model ClinicClient {
   clinic    Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   user      User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   patients  ClinicPatient[]
+  sales     Sale[]
 
   @@index([clinicId, lastname])
 }
@@ -561,6 +566,7 @@ model ClinicMedication {
   unit         String          @default("unidad") // unidad, comprimido, ampolla, ml, frasco, dosis...
   minStock     Float? // aviso de stock bajo
   tracked      Boolean         @default(false) // true = se controla el stock
+  salePrice    Float? // precio de venta (lo define quien administra la clínica)
   createdAt    DateTime        @default(now())
   clinic       Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   lots         StockLot[]
@@ -741,6 +747,7 @@ model StockMovement {
   quantity     Float // positivo = entra, negativo = sale
   reason       String?
   preventiveId String? // vacuna/desparasitación aplicada que generó el uso
+  saleId       String? // venta que descontó el producto (se devuelve si se anula)
   byName       String
   at           DateTime          @default(now())
 
@@ -750,4 +757,139 @@ model StockMovement {
 
   @@index([clinicId, productId, at])
   @@index([preventiveId])
+}
+
+// ==========================================================
+// PRECIOS, COBROS Y CAJA (después de la etapa 4) — ver src/routes/clinic-billing.ts
+// Los comprobantes son internos (no fiscales). El saldo de un cobro es total - paid:
+// lo que queda pendiente forma la cuenta corriente del cliente.
+// ==========================================================
+model ClinicService {
+  id        String   @id @default(cuid())
+  clinicId  String
+  name      String
+  category  String   @default("")
+  price     Float
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  clinic    Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, name])
+}
+
+enum SaleStatus {
+  PENDING // con saldo (parcial o sin pagar)
+  PAID
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  DEBIT
+  CREDIT
+  TRANSFER
+  MERCADOPAGO
+  OTHER
+}
+
+model Sale {
+  id                String     @id @default(cuid())
+  clinicId          String
+  number            Int // numeración propia de cada clínica
+  clientId          String
+  patientId         String?
+  vetId             String? // ClinicMember que atendió (para reportes)
+  recordId          String? // consulta que se cobra
+  appointmentId     String?
+  hospitalizationId String?
+  date              DateTime   @default(now())
+  subtotal          Float
+  discount          Float      @default(0) // descuento general
+  total             Float
+  paid              Float      @default(0)
+  status            SaleStatus @default(PENDING)
+  notes             String?
+  receiptCode       String     @unique // recibo público: /recibo/:code
+  createdBy         String
+  voidedAt          DateTime?
+  voidReason        String?
+  createdAt         DateTime   @default(now())
+
+  clinic   Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  client   ClinicClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  items    SaleItem[]
+  payments Payment[]
+
+  @@unique([clinicId, number])
+  @@index([clinicId, date])
+  @@index([clientId, status])
+}
+
+model SaleItem {
+  id          String  @id @default(cuid())
+  saleId      String
+  kind        String // SERVICE | PRODUCT | OTHER
+  serviceId   String?
+  productId   String?
+  description String
+  quantity    Float
+  unitPrice   Float
+  discount    Float   @default(0) // descuento de la línea, en pesos
+  total       Float
+  sale        Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  @@index([saleId])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  clinicId      String
+  saleId        String
+  amount        Float
+  method        PaymentMethod
+  at            DateTime      @default(now())
+  byName        String
+  cashSessionId String? // si fue en efectivo con la caja abierta
+  note          String?
+  voidedAt      DateTime?
+
+  clinic      Clinic       @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  sale        Sale         @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  cashSession CashSession? @relation(fields: [cashSessionId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, at])
+  @@index([saleId])
+}
+
+model CashSession {
+  id           String    @id @default(cuid())
+  clinicId     String
+  openedAt     DateTime  @default(now())
+  openedBy     String
+  openingCash  Float
+  closedAt     DateTime?
+  closedBy     String?
+  expectedCash Float? // al cerrar: apertura + cobros en efectivo + ingresos - egresos
+  countedCash  Float? // lo que se contó
+  difference   Float?
+  notes        String?
+
+  clinic    Clinic         @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  payments  Payment[]
+  movements CashMovement[]
+
+  @@index([clinicId, openedAt])
+}
+
+model CashMovement {
+  id          String      @id @default(cuid())
+  sessionId   String
+  type        String // EXPENSE (gasto/proveedor) | WITHDRAWAL (retiro) | DEPOSIT (ingreso de efectivo)
+  amount      Float
+  description String
+  at          DateTime    @default(now())
+  byName      String
+  session     CashSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
 }

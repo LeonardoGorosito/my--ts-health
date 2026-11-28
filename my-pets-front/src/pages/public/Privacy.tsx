@@ -106,6 +106,9 @@ const sections: LegalSection[] = [
         <p>
           Las recetas y los certificados que firma una veterinaria llevan un código y un QR para verificarlos. Cualquier persona que tenga ese código (por ejemplo, una farmacia o una aerolínea a la que le mostrás el papel) puede ver el documento completo en PetHealth: los datos de la mascota, del responsable (nombre, DNI, teléfono y dirección, si la veterinaria los cargó), el contenido y quién lo firmó. El código es largo y aleatorio, así que no se puede adivinar.
         </p>
+        <p>
+          Cuando una veterinaria registra un cobro, guardamos el detalle (lo que se cobró, los importes, los medios de pago y quién lo registró) para su caja y sus reportes. Cada cobro tiene un recibo con un link de código largo y aleatorio que la veterinaria puede mandarte: quien tenga ese link ve el recibo con el nombre de la veterinaria, tu nombre y DNI (si lo cargó), el nombre de la mascota y el detalle del cobro.
+        </p>
       </>
     ),
   },

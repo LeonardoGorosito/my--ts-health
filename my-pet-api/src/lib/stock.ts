@@ -15,7 +15,7 @@ export class StockError extends Error {}
 // Saca `quantity` (> 0) del producto. Devuelve los lotes usados.
 export async function takeFromStock(
   tx: Tx,
-  opts: { clinicId: string; productId: string; quantity: number; lotId?: string | null; type: OutType; reason?: string | null; preventiveId?: string | null; byName: string },
+  opts: { clinicId: string; productId: string; quantity: number; lotId?: string | null; type: OutType; reason?: string | null; preventiveId?: string | null; saleId?: string | null; byName: string },
 ) {
   const { clinicId, productId, quantity } = opts
   const lots = opts.lotId
@@ -39,7 +39,7 @@ export async function takeFromStock(
     await tx.stockMovement.create({
       data: {
         clinicId, productId, lotId: lot.id, type: opts.type, quantity: -take,
-        reason: opts.reason ?? null, preventiveId: opts.preventiveId ?? null, byName: opts.byName,
+        reason: opts.reason ?? null, preventiveId: opts.preventiveId ?? null, saleId: opts.saleId ?? null, byName: opts.byName,
       },
     })
     used.push({ lotId: lot.id, lot: lot.lot, quantity: take })
@@ -63,3 +63,16 @@ export async function revertPreventiveStock(tx: Tx, preventiveId: string, byName
     await tx.stockMovement.update({ where: { id: m.id }, data: { preventiveId: null } })
   }
 }
+
+// Devuelve al stock lo vendido en un cobro que se anula
+export async function revertSaleStock(tx: Tx, saleId: string, byName: string) {
+  const moves = await tx.stockMovement.findMany({ where: { saleId, type: 'USE' } })
+  for (const m of moves) {
+    if (m.lotId) await tx.stockLot.update({ where: { id: m.lotId }, data: { quantity: { increment: -m.quantity } } }).catch(() => undefined)
+    await tx.stockMovement.create({
+      data: { clinicId: m.clinicId, productId: m.productId, lotId: m.lotId, type: 'ADJUST', quantity: -m.quantity, reason: 'Se anuló el cobro', byName },
+    })
+    await tx.stockMovement.update({ where: { id: m.id }, data: { saleId: null } })
+  }
+}
+

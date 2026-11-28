@@ -3,7 +3,7 @@ import type React from 'react'
 import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, ArrowLeft, Check, ChevronLeft, ChevronRight, HeartPulse, Pencil, Plus, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Check, ChevronLeft, ChevronRight, HeartPulse, Pencil, Plus, Receipt, X } from 'lucide-react'
 import { api } from '../../lib/axios'
 import { apiMessage, canClinical, canDelete, fullName, localDay, timeOf } from '../../lib/clinic'
 import { DISCHARGE_LABEL, ROUTE_LABEL, hospitalDay, isContinuous, nextVitalsDue, orderSummary, slotsFor } from '../../lib/hospital'
@@ -85,6 +85,9 @@ export function HospitalizationPage() {
             {' · '}{fullName(h.patient.client)}{h.patient.client.phone && ` (${h.patient.client.phone})`}
           </p>
         </div>
+        {!active && (
+          <Link to={`/clinica/caja/cobros/nuevo?internacion=${h.id}`} className={`${secondaryButton} flex-shrink-0`}><Receipt size={16} aria-hidden="true" /> Cobrar internación</Link>
+        )}
         {active && clinical && (
           <div className="flex flex-shrink-0 flex-wrap gap-2 sm:flex-col sm:items-end">
             <button type="button" onClick={() => setModal({ kind: 'discharge' })} className={primaryButton}>Dar el alta</button>

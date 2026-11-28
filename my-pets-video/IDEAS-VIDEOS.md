@@ -174,6 +174,18 @@ Un video por función, armado a partir de todo lo que se fue sumando a la app (h
 - **Guion:** "Nuevo turno" → buscar → "No está cargado: cargarlo acá" → turno agendado.
 - **Qué grabar:** el modal de turno con el alta rápida.
 
+### 31. Atendiste, cobraste, listo
+- **Qué resuelve:** el cobro sale armado desde la consulta, el turno o la internación (servicio, vacuna del stock, días internado); se paga con uno o varios medios y lo que falta queda en la cuenta corriente del cliente. El recibo sale por WhatsApp.
+- **Gancho:** *"¿Cuánto era la consulta? Ya está cargado."*
+- **Guion:** turno "Atendido" → "Cobrar" → aparecen solos la consulta y la vacuna con su precio → mitad efectivo y mitad transferencia → recibo en el celular del dueño.
+- **Qué grabar:** la agenda, el formulario de cobro precargado y el recibo abierto en un celular.
+
+### 32. La caja cierra sola (o casi)
+- **Qué resuelve:** apertura con el efectivo inicial, egresos del día, cierre con arqueo que muestra si sobra o falta, y reportes del mes para el dueño: facturado, cobrado, por medio de pago, por veterinario y quién debe.
+- **Gancho:** *"Se terminó contar la caja con una calculadora y un cuaderno."*
+- **Guion:** abrir caja con $ 20.000 → cobros del día → un pago a proveedor → "Cerrar caja" → contar → "Coincide: sin diferencia" → saltar a Reportes del mes.
+- **Qué grabar:** Caja del día, el modal de cierre y la pantalla de Reportes con el gráfico por día.
+
 ---
 
 ## Serie 3: contenido de marca y comunidad
@@ -200,7 +212,7 @@ Un video por función, armado a partir de todo lo que se fue sumando a la app (h
 1. **Lanzamiento de la cuenta:** Placo (26) → la placa QR (1) → modo perdida (2).
 2. **Valor para dueños:** libreta (4) → tratamientos (6) → compartir con la familia (9) → PDF (8).
 3. **Puente hacia veterinarias:** código para tu veterinaria (11) → recetas en tu app (12).
-4. **Serie para veterinarias:** tu veterinaria ordenada (16) → historia clínica (17) → agenda (18) → recetas con QR (21) → internación (22) → stock (23).
+4. **Serie para veterinarias:** tu veterinaria ordenada (16) → historia clínica (17) → agenda (18) → recetas con QR (21) → internación (22) → stock (23) → cobros (31) → caja (32).
 5. Intercalar contenido de marca (27, 28, 29) cada 3 o 4 videos.
 
 ## Cómo reutilizar el proyecto de video

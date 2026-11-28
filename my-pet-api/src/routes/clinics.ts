@@ -403,6 +403,10 @@ export default async function clinicRoutes(app: FastifyInstance) {
       include: { patients: { select: { attachments: { select: { url: true } } } } },
     })
     if (!client) return reply.status(404).send({ message: 'Cliente no encontrado' })
+    // Los cobros son registro contable: si los hay, no se borra (se perderían de la caja y los reportes)
+    if (await prisma.sale.count({ where: { clinicId, clientId, status: { not: 'VOID' } } })) {
+      return reply.status(409).send({ message: 'Este cliente tiene cobros registrados y no se puede eliminar. Podés anular los cobros primero.' })
+    }
     await Promise.all(client.patients.flatMap((p) => p.attachments.map((a) => destroyCloudinaryUrl(a.url))))
     await prisma.clinicClient.delete({ where: { id: client.id } })
     return { message: 'Cliente eliminado' }

@@ -3,7 +3,7 @@ import type React from 'react'
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, BedDouble, CalendarPlus, FileText, Pencil, Plus, Stethoscope, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, BedDouble, CalendarPlus, FileText, Pencil, Plus, Receipt, Stethoscope, Trash2, Upload } from 'lucide-react'
 import { api } from '../../lib/axios'
 import { RECORD_TYPE_LABEL, ageFrom, apiMessage, canClinical, canDelete, fullName } from '../../lib/clinic'
 import type { Appointment, ClinicalRecord, PatientDetail, Preventive } from '../../lib/clinic'
@@ -128,6 +128,7 @@ export function ClinicPatient() {
           {!p.deceasedAt && (
             <button type="button" onClick={() => setBooking(true)} className={secondaryButton}><CalendarPlus size={16} aria-hidden="true" /> Dar turno</button>
           )}
+          <Link to={`/clinica/caja/cobros/nuevo?paciente=${p.id}`} className={secondaryButton}><Receipt size={16} aria-hidden="true" /> Cobrar</Link>
           {clinical && !p.deceasedAt && !activeHosp && (
             <button type="button" onClick={() => setAdmitting(true)} className={secondaryButton}><BedDouble size={16} aria-hidden="true" /> Internar</button>
           )}
@@ -314,11 +315,16 @@ function History({ records, patientId, clinical }: { records: ClinicalRecord[]; 
                   {r.sharedWithOwner && <span className="ml-2 align-middle rounded-full bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-800 dark:bg-sky-900/30 dark:text-sky-200">Compartida con la familia</span>}
                 </h3>
               </div>
-              {clinical && (
-                <Link to={`/clinica/pacientes/${patientId}/consulta/${r.id}`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-800">
-                  <Pencil size={15} aria-hidden="true" /> Editar
+              <span className="flex flex-shrink-0 gap-1">
+                <Link to={`/clinica/caja/cobros/nuevo?consulta=${r.id}`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-800">
+                  <Receipt size={15} aria-hidden="true" /> Cobrar
                 </Link>
-              )}
+                {clinical && (
+                  <Link to={`/clinica/pacientes/${patientId}/consulta/${r.id}`} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-zinc-800">
+                    <Pencil size={15} aria-hidden="true" /> Editar
+                  </Link>
+                )}
+              </span>
             </div>
             {vitals.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-2" aria-label="Examen físico">
