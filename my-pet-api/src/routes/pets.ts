@@ -11,6 +11,32 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 
+
+// Próximos turnos en veterinarias (pacientes vinculados con el código del dueño)
+const upcomingAppointmentsInclude = () => ({
+  clinicPatients: {
+    select: {
+      clinic: { select: { name: true, phone: true, address: true } },
+      appointments: {
+        where: { startsAt: { gte: new Date() }, status: { in: ['SCHEDULED', 'CONFIRMED'] as ('SCHEDULED' | 'CONFIRMED')[] } },
+        orderBy: { startsAt: 'asc' as const },
+        take: 3,
+        select: { id: true, startsAt: true, reason: true },
+      },
+    },
+  },
+})
+
+type WithClinicPatients = {
+  clinicPatients: { clinic: { name: string; phone: string; address: string }; appointments: { id: string; startsAt: Date; reason: string }[] }[]
+}
+const flattenAppointments = <T extends WithClinicPatients>({ clinicPatients, ...pet }: T) => ({
+  ...pet,
+  upcomingAppointments: clinicPatients
+    .flatMap((cp) => cp.appointments.map((a) => ({ ...a, clinicName: cp.clinic.name, clinicPhone: cp.clinic.phone, clinicAddress: cp.clinic.address })))
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
+})
+
 export default async function petRoutes(app: FastifyInstance) {
 
   // Función auxiliar para subir a Cloudinary
@@ -41,13 +67,14 @@ export default async function petRoutes(app: FastifyInstance) {
         orderBy: { createdAt: 'desc' },
         include: {
           owner: { select: { name: true, lastname: true } },
+          ...upcomingAppointmentsInclude(),
           vaccinations: true,
           dewormings: true,
           // Solo tratamientos vigentes (o terminados ayer): alcanzan para los avisos de la campana
           treatments: { where: { OR: [{ endDate: null }, { endDate: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } }] } }
         }
       })
-      return reply.send(pets.map((p) => ({ ...p, access: p.ownerId === req.user.sub ? 'OWNER' : 'CAREGIVER' })))
+      return reply.send(pets.map((p) => ({ ...flattenAppointments(p), access: p.ownerId === req.user.sub ? 'OWNER' : 'CAREGIVER' })))
     } catch (error) {
       req.log.error(error)
       return reply.status(500).send({ message: 'Error al obtener las mascotas' })
@@ -110,6 +137,7 @@ export default async function petRoutes(app: FastifyInstance) {
         where: { id, ...accessibleBy(req.user.sub) },
         include: {
           owner: { select: { name: true, lastname: true } },
+          ...upcomingAppointmentsInclude(),
           vaccinations: true,
           medicalHistory: { orderBy: { date: 'desc' } },
           attachments: { orderBy: { createdAt: 'desc' } },
@@ -122,7 +150,7 @@ export default async function petRoutes(app: FastifyInstance) {
       if (!pet) return reply.status(404).send({ message: 'Mascota no encontrada' })
       // access (OWNER | CAREGIVER), canEdit y canAttach según el plan del dueño
       const permissions = await petPermissions(pet.ownerId, pet.ownerId === req.user.sub ? 'OWNER' : 'CAREGIVER')
-      return reply.send({ ...pet, ...permissions })
+      return reply.send({ ...flattenAppointments(pet), ...permissions })
     } catch (error) {
       req.log.error(error)
       return reply.status(500).send({ message: 'Error al obtener la mascota' })

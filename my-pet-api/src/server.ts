@@ -19,6 +19,7 @@ import cronRoutes from './routes/cron.js'
 import adminRoutes from './routes/admin.js'
 import shareRoutes from './routes/shares.js'
 import clinicRoutes from './routes/clinics.js'
+import clinicAgendaRoutes from './routes/clinic-agenda.js'
 
 // trustProxy: en Vercel la IP real del cliente viene en X-Forwarded-For (necesario para el rate limit)
 const app = Fastify({ logger: true, trustProxy: true })
@@ -39,7 +40,7 @@ await app.register(cors, {
     ...(process.env.NODE_ENV === 'development' ? [/^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:\d+$/] : [])
   ],
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 })
 
@@ -105,6 +106,7 @@ app.register(shareRoutes, { prefix: '/shares' })
 
 // clínicas veterinarias: alta con matrícula, equipo, clientes, pacientes e historia clínica
 app.register(clinicRoutes, { prefix: '/clinics' })
+app.register(clinicAgendaRoutes, { prefix: '/clinics' }) // turnos y panel del día
 
 
 export default app

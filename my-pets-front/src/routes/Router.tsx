@@ -35,6 +35,7 @@ import { ClinicPatient } from '../pages/clinic/ClinicPatient'
 import { ClinicRecordForm } from '../pages/clinic/ClinicRecordForm'
 import { ClinicTeam, ClinicInviteAccept } from '../pages/clinic/ClinicTeam'
 import { ClinicSettings } from '../pages/clinic/ClinicSettings'
+import { ClinicAgenda } from '../pages/clinic/ClinicAgenda'
 import { AdminPlans } from '../pages/AdminPlans'
 
 // ------------------------------------------------------------------
@@ -122,6 +123,7 @@ export function AppRouter() {
         <Route path="/veterinarias/registro" element={<ProtectedRoute><ClinicSignup /></ProtectedRoute>} />
         <Route path="/clinica" element={<ProtectedRoute><ClinicShell /></ProtectedRoute>}>
           <Route index element={<ClinicHome />} />
+          <Route path="agenda" element={<ClinicAgenda />} />
           <Route path="clientes" element={<ClinicClients />} />
           <Route path="clientes/:clientId" element={<ClinicClientDetail />} />
           <Route path="pacientes/:patientId" element={<ClinicPatient />} />

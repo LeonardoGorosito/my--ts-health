@@ -10,6 +10,7 @@ import { speciesName } from '../../lib/species'
 import { SpeciesIcon } from '../../components/SpeciesIcon'
 import { NewClientModal } from '../../components/clinic/NewClientModal'
 import { card, inputClass, primaryButton } from '../../components/clinic/ui'
+import { TodayPanel } from '../../components/clinic/TodayPanel'
 import type { ClinicOutlet } from './ClinicShell'
 
 type Home = {
@@ -109,6 +110,8 @@ export function ClinicHome() {
         </section>
       ) : (
         <>
+          <TodayPanel membership={membership} />
+
           <dl className="grid grid-cols-2 gap-4 sm:max-w-md">
             <div className={card}>
               <dt className="text-sm text-gray-600 dark:text-gray-400">Pacientes</dt>

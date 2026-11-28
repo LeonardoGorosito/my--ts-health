@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/axios'
-import { Menu, X, Bell, Syringe, Pill, Tablets } from 'lucide-react'
+import { Menu, X, Bell, Syringe, Pill, Tablets, CalendarClock } from 'lucide-react'
 import { treatmentStatus } from '../lib/treatments'
 import { daysFromToday } from '../lib/dates'
 import type { Treatment } from '../lib/treatments'
@@ -16,8 +16,9 @@ export type Alert = {
   id: string;
   petId?: string;
   petName: string;
-  type: 'VACCINE' | 'DEWORMING' | 'TREATMENT';
+  type: 'VACCINE' | 'DEWORMING' | 'TREATMENT' | 'APPOINTMENT';
   name: string;
+  detail?: string; // texto ya armado (turnos: "Mañana a las 10:30")
   dueDate: Date;
   status: 'OVERDUE' | 'UPCOMING';
   daysLeft: number;
@@ -85,15 +86,15 @@ const NotificationDropdown = ({ alerts, onOpenFullModal }: { alerts: Alert[], on
                     onClick={() => setIsOpen(false)}
                     className="p-4 border-b border-gray-50 dark:border-gray-800/50 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-colors flex gap-3 items-start"
                   >
-                    <div className={`p-2 rounded-full ${alert.type === 'VACCINE' ? 'bg-blue-100 text-blue-600' : alert.type === 'TREATMENT' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-600'}`}>
-                      {alert.type === 'VACCINE' ? <Syringe size={16} /> : alert.type === 'TREATMENT' ? <Tablets size={16} /> : <Pill size={16} />}
+                    <div className={`p-2 rounded-full ${alert.type === 'APPOINTMENT' ? 'bg-sky-100 text-sky-700' : alert.type === 'VACCINE' ? 'bg-blue-100 text-blue-600' : alert.type === 'TREATMENT' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-600'}`}>
+                      {alert.type === 'APPOINTMENT' ? <CalendarClock size={16} /> : alert.type === 'VACCINE' ? <Syringe size={16} /> : alert.type === 'TREATMENT' ? <Tablets size={16} /> : <Pill size={16} />}
                     </div>
                     <div className="flex-1">
                       <p className="text-sm text-gray-800 dark:text-gray-200">
-                        <span className="font-bold">{alert.petName}</span> {alert.type === 'TREATMENT' ? 'termina su tratamiento:' : 'necesita:'} {alert.name}
+                        <span className="font-bold">{alert.petName}</span> {alert.type === 'APPOINTMENT' ? 'tiene turno:' : alert.type === 'TREATMENT' ? 'termina su tratamiento:' : 'necesita:'} {alert.name}
                       </p>
-                      <p className={`text-xs font-semibold mt-1 ${alert.daysLeft <= 0 ? 'text-red-500' : 'text-amber-500'}`}>
-                        {getDaysText(alert.daysLeft, alert.type)}
+                      <p className={`text-xs font-semibold mt-1 ${alert.type === 'APPOINTMENT' ? 'text-sky-700 dark:text-sky-300' : alert.daysLeft <= 0 ? 'text-red-500' : 'text-amber-500'}`}>
+                        {alert.detail ?? getDaysText(alert.daysLeft, alert.type)}
                       </p>
                     </div>
                   </Link>
@@ -174,6 +175,17 @@ export default function Navbar() {
         if (status.kind === 'active' && status.daysLeft !== null && status.daysLeft <= 3) {
           newAlerts.push({ id: `tre-${t.id}`, petId: pet.id, petName: pet.name, type: 'TREATMENT', name: t.name, dueDate: new Date(t.endDate), status: 'UPCOMING', daysLeft: status.daysLeft })
         }
+      })
+
+      // 4. Turnos en veterinarias de los próximos 7 días (mascotas vinculadas con el código)
+      pet.upcomingAppointments?.forEach((a: { id: string; startsAt: string; reason: string; clinicName: string }) => {
+        const when = new Date(a.startsAt)
+        const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+        const days = Math.round((startOf(when) - startOf(new Date())) / 86_400_000)
+        if (days < 0 || days > 7) return
+        const hour = when.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+        const day = days === 0 ? 'Hoy' : days === 1 ? 'Mañana' : when.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })
+        newAlerts.push({ id: `tur-${a.id}`, petId: pet.id, petName: pet.name, type: 'APPOINTMENT', name: `${a.reason} en ${a.clinicName}`, detail: `${day.charAt(0).toUpperCase()}${day.slice(1)} a las ${hour}`, dueDate: when, status: 'UPCOMING', daysLeft: days })
       })
     })
 

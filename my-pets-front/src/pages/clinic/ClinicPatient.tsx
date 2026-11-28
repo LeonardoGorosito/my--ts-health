@@ -3,15 +3,17 @@ import type React from 'react'
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, FileText, Pencil, Plus, Stethoscope, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, CalendarPlus, FileText, Pencil, Plus, Stethoscope, Trash2, Upload } from 'lucide-react'
 import { api } from '../../lib/axios'
 import { RECORD_TYPE_LABEL, ageFrom, apiMessage, canClinical, canDelete, fullName } from '../../lib/clinic'
-import type { ClinicalRecord, PatientDetail, Preventive } from '../../lib/clinic'
+import type { Appointment, ClinicalRecord, PatientDetail, Preventive } from '../../lib/clinic'
+import { STATUS_CLASS, STATUS_LABEL, localDay, timeOf } from '../../lib/clinic'
 import { daysFromToday, formatDay } from '../../lib/dates'
 import { breedOrDefault, speciesName } from '../../lib/species'
 import { SpeciesIcon } from '../../components/SpeciesIcon'
 import { PatientFormModal, PreventiveFormModal } from '../../components/clinic/forms'
 import { FamilyRecord } from '../../components/clinic/FamilyRecord'
+import { AppointmentFormModal } from '../../components/clinic/appointments'
 import { card, dangerLink, primaryButton, secondaryButton } from '../../components/clinic/ui'
 import type { ClinicOutlet } from './ClinicShell'
 
@@ -37,6 +39,14 @@ export function ClinicPatient() {
     queryFn: async () => (await api.get(`/clinics/${clinicId}/patients/${patientId}`)).data,
   })
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
+  const [booking, setBooking] = useState(false)
+  const appts = useQuery<Appointment[]>({
+    queryKey: ['clinic', clinicId, 'patient-appointments', patientId],
+    queryFn: async () => (await api.get(`/clinics/${clinicId}/patients/${patientId}/appointments`)).data,
+  })
+  const upcoming = (appts.data ?? [])
+    .filter((a) => new Date(a.startsAt).getTime() >= Date.now() - 60 * 60_000 && !['CANCELLED', 'NO_SHOW', 'ATTENDED'].includes(a.status))
+    .reverse()
 
   if (isLoading) return <p className="text-sm text-gray-500 dark:text-gray-400">Cargando...</p>
   if (!p) return <p className="text-gray-600 dark:text-gray-400">No encontramos al paciente. <Link to="/clinica" className="font-semibold underline">Volver</Link></p>
@@ -101,6 +111,9 @@ export function ClinicPatient() {
           {clinical && !p.deceasedAt && (
             <Link to={`/clinica/pacientes/${p.id}/consulta/nueva`} className={primaryButton}><Stethoscope size={18} aria-hidden="true" /> Nueva consulta</Link>
           )}
+          {!p.deceasedAt && (
+            <button type="button" onClick={() => setBooking(true)} className={secondaryButton}><CalendarPlus size={16} aria-hidden="true" /> Dar turno</button>
+          )}
           <button type="button" onClick={() => setEditing(true)} className={secondaryButton}><Pencil size={16} aria-hidden="true" /> Editar datos</button>
         </div>
       </section>
@@ -110,6 +123,19 @@ export function ClinicPatient() {
           <AlertTriangle size={20} aria-hidden="true" className="mt-0.5 flex-shrink-0 text-amber-700 dark:text-amber-300" />
           <p className="whitespace-pre-line"><strong>Alertas:</strong> {p.alerts}</p>
         </div>
+      )}
+
+      {upcoming.length > 0 && (
+        <section aria-label="Próximos turnos" className="flex flex-wrap gap-2">
+          {upcoming.map((a) => (
+            <Link key={a.id} to={`/clinica/agenda?dia=${localDay(new Date(a.startsAt))}`} className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm hover:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900">
+              <CalendarPlus size={16} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" />
+              <span className="font-semibold capitalize text-gray-900 dark:text-white">{new Date(a.startsAt).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'short' })} {timeOf(a.startsAt)}</span>
+              <span className="text-gray-600 dark:text-gray-400">{a.reason}</span>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLASS[a.status]}`}>{STATUS_LABEL[a.status]}</span>
+            </Link>
+          ))}
+        </section>
       )}
 
       {/* Pestañas */}
@@ -165,6 +191,14 @@ export function ClinicPatient() {
         </div>
       )}
 
+      {booking && (
+        <AppointmentFormModal
+          clinicId={clinicId}
+          patient={{ id: p.id, name: p.name, species: p.species, client: p.client }}
+          onClose={() => setBooking(false)}
+          onSaved={() => { setBooking(false); queryClient.invalidateQueries({ queryKey: ['clinic', clinicId] }) }}
+        />
+      )}
       {editing && <PatientFormModal clinicId={clinicId} clientId={p.client.id} patient={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); refresh() }} />}
       {preventive && (
         <PreventiveFormModal

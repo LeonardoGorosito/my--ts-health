@@ -91,6 +91,7 @@ const recordSchema = z.object({
   nextControl: optDate,
   sharedWithOwner: z.boolean().default(false),
   ownerNote: optText(3000),
+  appointmentId: z.string().optional(), // si se carga desde un turno de la agenda
 })
 
 const preventiveSchema = z.object({
@@ -493,7 +494,7 @@ export default async function clinicRoutes(app: FastifyInstance) {
     if (!(await findClinicPatient(reply, clinicId, patientId))) return
     const parsed = recordSchema.safeParse(req.body)
     if (!parsed.success) return reply.status(400).send({ message: firstError(parsed.error) })
-    const d = parsed.data
+    const { appointmentId, ...d } = parsed.data
     const record = await prisma.clinicalRecord.create({
       data: {
         ...d,
@@ -507,6 +508,10 @@ export default async function clinicRoutes(app: FastifyInstance) {
     // El peso de la consulta pasa a ser el peso actual del paciente
     if (d.weightKg !== null) await prisma.clinicPatient.update({ where: { id: patientId }, data: { weightKg: d.weightKg } })
     await syncRecord(record.id)
+    // Cargada desde un turno: queda atendido y vinculado a la consulta
+    if (appointmentId) {
+      await prisma.appointment.updateMany({ where: { id: appointmentId, clinicId, patientId }, data: { status: 'ATTENDED', recordId: record.id } })
+    }
     return reply.status(201).send(record)
   })
 
@@ -517,7 +522,8 @@ export default async function clinicRoutes(app: FastifyInstance) {
     if (!existing) return reply.status(404).send({ message: 'Consulta no encontrada' })
     const parsed = recordSchema.safeParse(req.body)
     if (!parsed.success) return reply.status(400).send({ message: firstError(parsed.error) })
-    const d = parsed.data
+    const { appointmentId: _ignored, ...d } = parsed.data
+    void _ignored
     const updated = await prisma.clinicalRecord.update({
       where: { id: recordId },
       data: { ...d, date: new Date(d.date), heartRate: toInt(d.heartRate), respiratoryRate: toInt(d.respiratoryRate), bodyCondition: toInt(d.bodyCondition) },

@@ -21,7 +21,8 @@ import {
   FileDown,
   Siren,
   Users,
-  LogOut
+  LogOut,
+  CalendarClock
 } from 'lucide-react'
 
 // Componentes
@@ -94,6 +95,8 @@ interface PetDetail {
   canEdit?: boolean
   canAttach?: boolean
   owner?: { name: string; lastname: string }
+  // Turnos en veterinarias (si la mascota está vinculada con el código del dueño)
+  upcomingAppointments?: { id: string; startsAt: string; reason: string; clinicName: string; clinicPhone: string; clinicAddress: string }[]
   lostSince?: string | null
   lostMessage?: string | null
 }
@@ -399,6 +402,25 @@ export function PetProfile() {
           </div>
         </div>
       </div>
+
+      {/* PRÓXIMO TURNO EN LA VETERINARIA */}
+      {pet.upcomingAppointments && pet.upcomingAppointments.length > 0 && (() => {
+        const a = pet.upcomingAppointments[0]
+        const when = new Date(a.startsAt)
+        return (
+          <div className="px-6 mb-6">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-sky-200 bg-sky-50 px-5 py-3 text-sky-950 dark:border-sky-900/50 dark:bg-sky-900/20 dark:text-sky-100">
+              <CalendarClock size={20} aria-hidden="true" className="flex-shrink-0 text-sky-700 dark:text-sky-300" />
+              <p className="flex-1 text-sm">
+                <strong>Próximo turno:</strong>{' '}
+                <span className="capitalize">{when.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}</span> a las {when.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })} en {a.clinicName} · {a.reason}
+                <span className="block text-sky-800 dark:text-sky-200">{a.clinicAddress}</span>
+              </p>
+              <a href={`tel:${a.clinicPhone}`} className="text-sm font-semibold text-sky-800 underline dark:text-sky-200">Llamar a la veterinaria</a>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* AVISO DE MASCOTA PERDIDA */}
       {pet.isLost && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type React from 'react'
-import { Link, Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, ArrowLeft } from 'lucide-react'
@@ -37,6 +37,14 @@ export function ClinicRecordForm() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const editing = !!recordId
+  const [search] = useSearchParams()
+  const appointmentId = editing ? null : search.get('turno')
+  const appointment = useQuery<{ id: string; reason: string }[]>({
+    queryKey: ['clinic', clinicId, 'patient-appointments', patientId],
+    queryFn: async () => (await api.get(`/clinics/${clinicId}/patients/${patientId}/appointments`)).data,
+    enabled: !!appointmentId,
+  })
+  const fromAppointment = appointmentId ? appointment.data?.find((a) => a.id === appointmentId) : undefined
 
   const { data: patient, isLoading } = useQuery<PatientDetail>({
     queryKey: ['clinic', clinicId, 'patient', patientId],
@@ -49,11 +57,12 @@ export function ClinicRecordForm() {
   // Armamos el formulario cuando llegan los datos (consulta existente o nueva con el último peso)
   useEffect(() => {
     if (!patient || f) return
+    if (appointmentId && appointment.isLoading) return // esperamos el turno para precargar el motivo
     const r = editing ? patient.records.find((x) => x.id === recordId) : null
     setF({
       date: r?.date.slice(0, 10) ?? todayInput(),
       type: r?.type ?? 'CONSULTATION',
-      reason: r?.reason ?? '',
+      reason: r?.reason ?? fromAppointment?.reason ?? '',
       anamnesis: r?.anamnesis ?? '',
       weightKg: str(r ? r.weightKg : patient.weightKg),
       temperatureC: str(r?.temperatureC),
@@ -71,7 +80,7 @@ export function ClinicRecordForm() {
       sharedWithOwner: r?.sharedWithOwner ?? false,
       ownerNote: r?.ownerNote ?? '',
     })
-  }, [patient, editing, recordId, f])
+  }, [patient, editing, recordId, f, appointmentId, appointment.isLoading, fromAppointment])
 
   if (!canClinical(membership.role)) return <Navigate to={`/clinica/pacientes/${patientId}`} replace />
   if (isLoading || !f) return <p className="text-sm text-gray-500 dark:text-gray-400">Cargando...</p>
@@ -85,7 +94,7 @@ export function ClinicRecordForm() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
-    const body = { ...f, nextControl: f.nextControl || null }
+    const body = { ...f, nextControl: f.nextControl || null, ...(appointmentId ? { appointmentId } : {}) }
     try {
       if (editing) await api.put(`/clinics/${clinicId}/records/${recordId}`, body)
       else await api.post(`/clinics/${clinicId}/patients/${patient.id}/records`, body)

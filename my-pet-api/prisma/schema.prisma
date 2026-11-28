@@ -277,13 +277,14 @@ model Clinic {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  members     ClinicMember[]
-  invites     ClinicInvite[]
-  clients     ClinicClient[]
-  patients    ClinicPatient[]
-  records     ClinicalRecord[]
-  preventives ClinicPreventive[]
-  attachments ClinicAttachment[]
+  members      ClinicMember[]
+  invites      ClinicInvite[]
+  clients      ClinicClient[]
+  patients     ClinicPatient[]
+  records      ClinicalRecord[]
+  preventives  ClinicPreventive[]
+  attachments  ClinicAttachment[]
+  appointments Appointment[]
 }
 
 model ClinicMember {
@@ -301,9 +302,10 @@ model ClinicMember {
   licenseReviewedAt DateTime?
   createdAt         DateTime       @default(now())
 
-  clinic  Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  records ClinicalRecord[]
+  clinic       Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  records      ClinicalRecord[]
+  appointments Appointment[]
 
   @@unique([clinicId, userId])
   @@index([userId])
@@ -364,12 +366,13 @@ model ClinicPatient {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  clinic      Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  pet         Pet?               @relation(fields: [petId], references: [id], onDelete: SetNull)
-  client      ClinicClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  records     ClinicalRecord[]
-  preventives ClinicPreventive[]
-  attachments ClinicAttachment[]
+  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  pet          Pet?               @relation(fields: [petId], references: [id], onDelete: SetNull)
+  client       ClinicClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  records      ClinicalRecord[]
+  preventives  ClinicPreventive[]
+  attachments  ClinicAttachment[]
+  appointments Appointment[]
 
   @@index([clinicId, name])
   @@index([clientId])
@@ -449,4 +452,39 @@ model ClinicAttachment {
   patient ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([patientId])
+}
+
+// ==========================================================
+// TURNOS (etapa 2a) — agenda por veterinario
+// startsAt es un instante real (con hora): el front lo arma con la hora local de la clínica.
+// ==========================================================
+enum AppointmentStatus {
+  SCHEDULED // programado
+  CONFIRMED // el dueño confirmó
+  CHECKED_IN // llegó a la clínica
+  ATTENDED
+  NO_SHOW
+  CANCELLED
+}
+
+model Appointment {
+  id          String            @id @default(cuid())
+  clinicId    String
+  patientId   String
+  vetId       String? // ClinicMember que atiende (null = agenda general)
+  startsAt    DateTime
+  durationMin Int               @default(30)
+  reason      String
+  notes       String?
+  status      AppointmentStatus @default(SCHEDULED)
+  recordId    String? // consulta que se cargó desde el turno
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  clinic  Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  vet     ClinicMember? @relation(fields: [vetId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, startsAt])
+  @@index([patientId, startsAt])
 }

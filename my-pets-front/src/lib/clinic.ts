@@ -180,3 +180,91 @@ export function ageFrom(birthDate: string | null) {
 // Error legible de una respuesta del API
 export const apiMessage = (e: unknown, fallback: string) =>
   (e as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback
+
+// ==========================================================
+// AGENDA (etapa 2a)
+// ==========================================================
+export type AppointmentStatus = 'SCHEDULED' | 'CONFIRMED' | 'CHECKED_IN' | 'ATTENDED' | 'NO_SHOW' | 'CANCELLED'
+
+export type Appointment = {
+  id: string
+  patientId: string
+  vetId: string | null
+  startsAt: string
+  durationMin: number
+  reason: string
+  notes: string | null
+  status: AppointmentStatus
+  recordId: string | null
+  patient: {
+    id: string; name: string; species: Species; sex: 'Macho' | 'Hembra' | null; alerts: string | null
+    client: { id: string; name: string; lastname: string; phone: string | null }
+  }
+  vet: { id: string; user: { name: string; lastname: string } } | null
+}
+
+export const STATUS_LABEL: Record<AppointmentStatus, string> = {
+  SCHEDULED: 'Programado',
+  CONFIRMED: 'Confirmado',
+  CHECKED_IN: 'En la clínica',
+  ATTENDED: 'Atendido',
+  NO_SHOW: 'No vino',
+  CANCELLED: 'Cancelado',
+}
+
+export const STATUS_CLASS: Record<AppointmentStatus, string> = {
+  SCHEDULED: 'bg-gray-100 text-gray-800 dark:bg-zinc-800 dark:text-gray-200',
+  CONFIRMED: 'bg-sky-50 text-sky-800 dark:bg-sky-900/30 dark:text-sky-200',
+  CHECKED_IN: 'bg-amber-50 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200',
+  ATTENDED: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200',
+  NO_SHOW: 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-200',
+  CANCELLED: 'bg-gray-100 text-gray-500 line-through dark:bg-zinc-800 dark:text-gray-500',
+}
+
+// Rango de un día local (de 00:00 a 00:00 del día siguiente) para pedir turnos al API
+export function dayRange(day: Date) {
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate())
+  const end = new Date(start)
+  end.setDate(end.getDate() + 1)
+  return { from: start.toISOString(), to: end.toISOString() }
+}
+
+// "AAAA-MM-DD" de una fecha local
+export const localDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+// "10:30"
+export const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+
+// Link de WhatsApp a un número argentino: agrega el 549 si falta (wa.me necesita el código de país)
+export function waLink(phone: string | null | undefined, text: string) {
+  if (!phone) return null
+  let digits = phone.replace(/[^0-9]/g, '')
+  if (digits.startsWith('00')) digits = digits.slice(2)
+  if (digits.startsWith('0')) digits = digits.slice(1)
+  if (!digits.startsWith('54')) digits = `549${digits}`
+  else if (!digits.startsWith('549') && digits.length === 12) digits = `549${digits.slice(2)}`
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+}
+
+// Mensaje de recordatorio de turno
+export function reminderText(a: Appointment, clinicName: string) {
+  const d = new Date(a.startsAt)
+  const today = new Date()
+  const tomorrow = new Date(); tomorrow.setDate(today.getDate() + 1)
+  const when = d.toDateString() === today.toDateString() ? 'hoy'
+    : d.toDateString() === tomorrow.toDateString() ? 'mañana'
+    : `el ${d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}`
+  return `Hola ${a.patient.client.name}, te recordamos el turno de ${a.patient.name} ${when} a las ${timeOf(a.startsAt)} en ${clinicName}. Si no podés venir, avisanos por acá. ¡Gracias!`
+}
+
+// Veterinarios de la clínica (para asignar turnos y filtrar la agenda)
+type TeamMember = { id: string; role: ClinicRole; user: { name: string; lastname: string } }
+export function useClinicVets(clinicId: string) {
+  return useQuery({
+    queryKey: ['clinic', clinicId, 'team'],
+    queryFn: async () => (await api.get(`/clinics/${clinicId}/team`)).data as { members: TeamMember[] },
+    select: (d) => d.members.filter((m) => m.role === 'OWNER' || m.role === 'VET'),
+    staleTime: 60_000,
+  })
+}
