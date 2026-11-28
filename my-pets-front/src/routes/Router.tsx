@@ -39,6 +39,7 @@ import { ClinicAgenda } from '../pages/clinic/ClinicAgenda'
 import { ClinicDocumentForm } from '../pages/clinic/ClinicDocumentForm'
 import { ClinicHospital } from '../pages/clinic/ClinicHospital'
 import { HospitalizationPage } from '../pages/clinic/HospitalizationPage'
+import { ClinicStock, StockProductPage } from '../pages/clinic/ClinicStock'
 import { DocumentPage } from '../pages/public/DocumentPage'
 import { AdminPlans } from '../pages/AdminPlans'
 
@@ -132,6 +133,8 @@ export function AppRouter() {
           <Route path="agenda" element={<ClinicAgenda />} />
           <Route path="internacion" element={<ClinicHospital />} />
           <Route path="internacion/:id" element={<HospitalizationPage />} />
+          <Route path="stock" element={<ClinicStock />} />
+          <Route path="stock/:id" element={<StockProductPage />} />
           <Route path="clientes" element={<ClinicClients />} />
           <Route path="clientes/:clientId" element={<ClinicClientDetail />} />
           <Route path="pacientes/:patientId" element={<ClinicPatient />} />

@@ -16,6 +16,7 @@ import { FamilyRecord } from '../../components/clinic/FamilyRecord'
 import { DocumentsTab } from '../../components/clinic/DocumentsTab'
 import { AppointmentFormModal } from '../../components/clinic/appointments'
 import { AdmitModal } from '../../components/clinic/hospital-forms'
+import { LinkPatientModal } from '../../components/clinic/LinkPatientModal'
 import { DISCHARGE_LABEL, hospitalDay } from '../../lib/hospital'
 import type { DischargeType } from '../../lib/hospital'
 import { card, dangerLink, primaryButton, secondaryButton } from '../../components/clinic/ui'
@@ -46,6 +47,7 @@ export function ClinicPatient() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
   const [booking, setBooking] = useState(false)
   const [admitting, setAdmitting] = useState(false)
+  const [linking, setLinking] = useState(false)
   const hosps = useQuery<{ id: string; status: 'ACTIVE' | 'DISCHARGED'; admittedAt: string; dischargedAt: string | null; dischargeType: DischargeType | null; reason: string; location: string | null }[]>({
     queryKey: ['clinic', clinicId, 'patient-hosps', patientId],
     queryFn: async () => (await api.get(`/clinics/${clinicId}/patients/${patientId}/hospitalizations`)).data,
@@ -130,6 +132,9 @@ export function ClinicPatient() {
             <button type="button" onClick={() => setAdmitting(true)} className={secondaryButton}><BedDouble size={16} aria-hidden="true" /> Internar</button>
           )}
           <button type="button" onClick={() => setEditing(true)} className={secondaryButton}><Pencil size={16} aria-hidden="true" /> Editar datos</button>
+          {!p.petId && !p.deceasedAt && (
+            <button type="button" onClick={() => setLinking(true)} className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">Vincular con PetHealth</button>
+          )}
         </div>
       </section>
 
@@ -229,6 +234,14 @@ export function ClinicPatient() {
         </div>
       )}
 
+      {linking && (
+        <LinkPatientModal
+          clinicId={clinicId}
+          patient={{ id: p.id, name: p.name }}
+          onClose={() => setLinking(false)}
+          onLinked={() => { setLinking(false); queryClient.invalidateQueries({ queryKey: ['clinic', clinicId] }) }}
+        />
+      )}
       {admitting && (
         <AdmitModal
           clinicId={clinicId}

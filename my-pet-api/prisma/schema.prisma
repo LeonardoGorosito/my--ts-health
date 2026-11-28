@@ -291,6 +291,8 @@ model Clinic {
   documents        ClinicDocument[]
   medications      ClinicMedication[]
   hospitalizations Hospitalization[]
+  stockLots        StockLot[]
+  stockMovements   StockMovement[]
 }
 
 model ClinicMember {
@@ -436,6 +438,7 @@ model ClinicPreventive {
   kind        PreventiveKind
   name        String
   lot         String?
+  stockLotId  String? // lote del stock del que salió la dosis (descuenta 1)
   route       String? // desparasitación: INTERNA | EXTERNA
   dateApplied DateTime
   nextDueDate DateTime?
@@ -538,15 +541,30 @@ model ClinicDocument {
   @@index([patientId])
 }
 
-// Listado de medicamentos de la clínica para autocompletar recetas (el stock llega en la etapa 4)
+// Catálogo de productos de la clínica: autocompleta recetas e indicaciones y, si tracked = true,
+// lleva stock por lotes (etapa 4, ver src/routes/clinic-stock.ts). El nombre del modelo quedó
+// de cuando era solo el listado de medicamentos.
+enum ProductKind {
+  MEDICATION
+  VACCINE
+  SUPPLY // insumos: jeringas, gasas, catéteres...
+  RETAIL // venta: alimento, pipetas, accesorios
+}
+
 model ClinicMedication {
-  id           String   @id @default(cuid())
+  id           String          @id @default(cuid())
   clinicId     String
   name         String
-  presentation String   @default("")
+  presentation String          @default("")
   defaultDose  String?
-  createdAt    DateTime @default(now())
-  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  kind         ProductKind     @default(MEDICATION)
+  unit         String          @default("unidad") // unidad, comprimido, ampolla, ml, frasco, dosis...
+  minStock     Float? // aviso de stock bajo
+  tracked      Boolean         @default(false) // true = se controla el stock
+  createdAt    DateTime        @default(now())
+  clinic       Clinic          @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  lots         StockLot[]
+  movements    StockMovement[]
 
   @@unique([clinicId, name, presentation])
 }
@@ -680,4 +698,56 @@ model HospNote {
   hospitalization Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
 
   @@index([hospitalizationId, at])
+}
+
+// ==========================================================
+// STOCK (etapa 4) — lotes con vencimiento y movimientos
+// Al usar, se descuenta primero del lote que vence antes.
+// ==========================================================
+enum StockMovementType {
+  IN // ingreso (compra)
+  USE // uso / aplicación
+  ADJUST // ajuste de inventario (+ o -)
+  WASTE // merma, rotura
+  EXPIRED // vencido, se descarta
+}
+
+model StockLot {
+  id              String    @id @default(cuid())
+  clinicId        String
+  productId       String
+  lot             String    @default("")
+  expiresAt       DateTime?
+  quantity        Float // lo que queda
+  initialQuantity Float
+  unitCost        Float?
+  supplier        String?
+  receivedAt      DateTime  @default(now())
+
+  clinic    Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  product   ClinicMedication @relation(fields: [productId], references: [id], onDelete: Cascade)
+  movements StockMovement[]
+
+  @@index([clinicId, productId])
+  @@index([clinicId, expiresAt])
+}
+
+model StockMovement {
+  id           String            @id @default(cuid())
+  clinicId     String
+  productId    String
+  lotId        String?
+  type         StockMovementType
+  quantity     Float // positivo = entra, negativo = sale
+  reason       String?
+  preventiveId String? // vacuna/desparasitación aplicada que generó el uso
+  byName       String
+  at           DateTime          @default(now())
+
+  clinic  Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  product ClinicMedication @relation(fields: [productId], references: [id], onDelete: Cascade)
+  lot     StockLot?        @relation(fields: [lotId], references: [id], onDelete: SetNull)
+
+  @@index([clinicId, productId, at])
+  @@index([preventiveId])
 }

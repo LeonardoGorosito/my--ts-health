@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import type React from 'react'
 import { toast } from 'sonner'
 import { api } from '../../lib/axios'
 import { apiMessage } from '../../lib/clinic'
 import type { ClinicClient, ClinicPatient, Preventive } from '../../lib/clinic'
-import { todayInput } from '../../lib/dates'
+import { formatDay, todayInput } from '../../lib/dates'
+import { qty } from '../../lib/stock'
+import type { LotOption } from '../../lib/stock'
 import { SPECIES, SPECIES_ORDER } from '../../lib/species'
 import type { Species } from '../../lib/species'
 import { Field, Modal, inputClass, primaryButton, secondaryButton } from './ui'
@@ -185,15 +188,27 @@ export function PreventiveFormModal({ clinicId, patientId, kind, record, linkedO
     route: record?.route ?? 'INTERNA',
     dateApplied: toInput(record?.dateApplied) || todayInput(),
     nextDueDate: toInput(record?.nextDueDate),
+    stockLotId: record?.stockLotId ?? '',
   })
   const [saving, setSaving] = useState(false)
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((s) => ({ ...s, [k]: e.target.value }))
   const vaccine = kind === 'VACCINE'
 
+  // Lotes del stock: vacunas para vacunas; el resto (pipetas, antiparasitarios) para desparasitaciones
+  const lots = useQuery<LotOption[]>({
+    queryKey: ['clinic', clinicId, 'stock-lots'],
+    queryFn: async () => (await api.get(`/clinics/${clinicId}/stock/lots`)).data,
+  })
+  const lotOptions = (lots.data ?? []).filter((l) => (vaccine ? l.product.kind === 'VACCINE' : l.product.kind !== 'VACCINE') || l.id === f.stockLotId)
+  const pickLot = (lotId: string) => {
+    const lot = lots.data?.find((l) => l.id === lotId)
+    setF((s) => ({ ...s, stockLotId: lotId, ...(lot ? { name: s.name || lot.product.name, lot: lot.lot } : {}) }))
+  }
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
-    const body = { ...f, kind, route: vaccine ? null : f.route, nextDueDate: f.nextDueDate || null }
+    const body = { ...f, kind, route: vaccine ? null : f.route, nextDueDate: f.nextDueDate || null, stockLotId: f.stockLotId || null }
     try {
       if (record) await api.put(`/clinics/${clinicId}/preventives/${record.id}`, body)
       else await api.post(`/clinics/${clinicId}/patients/${patientId}/preventives`, body)
@@ -221,7 +236,21 @@ export function PreventiveFormModal({ clinicId, patientId, kind, record, linkedO
             )}
           </Field>
         )}
-        <Field label="Lote (opcional)">{(id) => <input id={id} value={f.lot} onChange={set('lot')} className={inputClass} />}</Field>
+        {lotOptions.length > 0 && (
+          <Field label="Del stock" hint="Descuenta 1 del lote elegido." className="sm:col-span-2">
+            {(id) => (
+              <select id={id} value={f.stockLotId} onChange={(e) => pickLot(e.target.value)} className={inputClass}>
+                <option value="">No descontar del stock</option>
+                {lotOptions.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.product.name}{l.product.presentation ? ` ${l.product.presentation}` : ''} · lote {l.lot || 's/n'}{l.expiresAt ? ` · vence ${formatDay(l.expiresAt)}` : ''} · quedan {qty(l.quantity, l.product.unit)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+        )}
+        <Field label="Lote (opcional)">{(id) => <input id={id} value={f.lot} onChange={set('lot')} className={inputClass} disabled={!!f.stockLotId} />}</Field>
         <Field label="Fecha de aplicación">{(id) => <input id={id} type="date" required max={todayInput()} value={f.dateApplied} onChange={set('dateApplied')} className={inputClass} />}</Field>
         <Field label="Próxima dosis (opcional)">{(id) => <input id={id} type="date" min={f.dateApplied} value={f.nextDueDate} onChange={set('nextDueDate')} className={inputClass} />}</Field>
         {linkedOwner && (

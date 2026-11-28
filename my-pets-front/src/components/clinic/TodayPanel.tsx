@@ -6,6 +6,7 @@ import { api } from '../../lib/axios'
 import { dayRange, fullName, localDay, waLink } from '../../lib/clinic'
 import type { Appointment, Membership } from '../../lib/clinic'
 import { daysFromToday, formatDay } from '../../lib/dates'
+import { daysToExpiry, qty } from '../../lib/stock'
 import { SpeciesIcon } from '../SpeciesIcon'
 import { AppointmentFormModal, AppointmentRow } from './appointments'
 import { card, primaryButton } from './ui'
@@ -21,6 +22,10 @@ type Dashboard = {
   appointments: Appointment[]
   preventives: { id: string; kind: 'VACCINE' | 'DEWORMING'; name: string; nextDueDate: string; patient: PatientRef }[]
   controls: { id: string; nextControl: string; reason: string; patient: PatientRef }[]
+  stock?: {
+    lowStock: { id: string; name: string; presentation: string; unit: string; minStock: number | null; total: number }[]
+    expiringLots: { id: string; lot: string; expiresAt: string; quantity: number; product: { id: string; name: string; presentation: string; unit: string } }[]
+  }
 }
 
 const dueLabel = (iso: string) => {
@@ -87,6 +92,34 @@ export function TodayPanel({ membership }: { membership: Membership }) {
             </ul>
           )}
         </section>
+
+        {data?.stock && (data.stock.lowStock.length > 0 || data.stock.expiringLots.length > 0) && (
+          <section aria-labelledby="stock-title" className={card}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id="stock-title" className="font-semibold text-gray-900 dark:text-white">Stock para revisar</h2>
+              <Link to="/clinica/stock" className="text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-400">Ver stock</Link>
+            </div>
+            <ul className="space-y-1.5 text-sm">
+              {data.stock.lowStock.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/clinica/stock/${p.id}`} className="font-semibold text-gray-900 hover:underline dark:text-white">{p.name}</Link>
+                  <span className="text-red-700 dark:text-red-400"> · quedan {qty(p.total, p.unit)}</span>
+                </li>
+              ))}
+              {data.stock.expiringLots.map((l) => {
+                const d = daysToExpiry(l.expiresAt)
+                return (
+                  <li key={l.id}>
+                    <Link to={`/clinica/stock/${l.product.id}`} className="font-semibold text-gray-900 hover:underline dark:text-white">{l.product.name}</Link>
+                    <span className={d < 0 ? 'text-red-700 dark:text-red-400' : 'text-amber-800 dark:text-amber-300'}>
+                      {' '}· lote {l.lot || 's/n'} ({qty(l.quantity, l.product.unit)}) {d < 0 ? 'vencido' : d === 0 ? 'vence hoy' : `vence en ${d} días`}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
 
         <section aria-labelledby="controls-title" className={card}>
           <h2 id="controls-title" className="mb-3 font-semibold text-gray-900 dark:text-white">Controles de esta semana</h2>

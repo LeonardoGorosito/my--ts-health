@@ -92,6 +92,7 @@ export type Preventive = {
   route: 'INTERNA' | 'EXTERNA' | null
   dateApplied: string
   nextDueDate: string | null
+  stockLotId?: string | null // lote del stock del que salió (descontó 1)
 }
 
 export type ClinicAttachment = { id: string; name: string; url: string; fileType: string; createdAt: string }

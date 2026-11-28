@@ -22,6 +22,7 @@ export function ClinicShell() {
     { to: '/clinica', label: 'Inicio', end: true },
     { to: '/clinica/agenda', label: 'Agenda', end: false },
     { to: '/clinica/internacion', label: 'Internación', end: false },
+    { to: '/clinica/stock', label: 'Stock', end: false },
     { to: '/clinica/clientes', label: 'Clientes', end: false },
     { to: '/clinica/equipo', label: 'Equipo', end: false },
     ...(canManage(role) ? [{ to: '/clinica/datos', label: 'Datos', end: false }] : canClinical(role) ? [{ to: '/clinica/datos', label: 'Mi matrícula', end: false }] : []),

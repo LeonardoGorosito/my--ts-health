@@ -22,6 +22,7 @@ import clinicRoutes from './routes/clinics.js'
 import clinicAgendaRoutes from './routes/clinic-agenda.js'
 import clinicDocumentRoutes, { documentVerifyRoutes } from './routes/clinic-documents.js'
 import clinicHospitalRoutes from './routes/clinic-hospital.js'
+import clinicStockRoutes from './routes/clinic-stock.js'
 
 // trustProxy: en Vercel la IP real del cliente viene en X-Forwarded-For (necesario para el rate limit)
 const app = Fastify({ logger: true, trustProxy: true })
@@ -111,6 +112,7 @@ app.register(clinicRoutes, { prefix: '/clinics' })
 app.register(clinicAgendaRoutes, { prefix: '/clinics' }) // turnos y panel del día
 app.register(clinicDocumentRoutes, { prefix: '/clinics' }) // recetas, certificados y firma
 app.register(clinicHospitalRoutes, { prefix: '/clinics' }) // internaciones
+app.register(clinicStockRoutes, { prefix: '/clinics' }) // stock
 app.register(documentVerifyRoutes) // GET /documents/verify/:code (público)
 
 

@@ -198,6 +198,23 @@ export default async function clinicAgendaRoutes(app: FastifyInstance) {
       !later.some((l) => l.patientId === p.patientId && l.name.toLowerCase() === p.name.toLowerCase() && l.dateApplied > p.dateApplied),
     )
 
-    return { appointments, preventives: pending, controls }
+    // Stock: productos bajo el mínimo y lotes que vencen en 60 días (o ya vencidos con unidades)
+    const [tracked, expiringLots] = await Promise.all([
+      prisma.clinicMedication.findMany({
+        where: { clinicId, tracked: true, minStock: { not: null } },
+        select: { id: true, name: true, presentation: true, unit: true, minStock: true, lots: { select: { quantity: true } } },
+      }),
+      prisma.stockLot.findMany({
+        where: { clinicId, quantity: { gt: 0 }, expiresAt: { lte: new Date(todayCal.getTime() + 60 * DAY_MS) }, product: { tracked: true } },
+        orderBy: { expiresAt: 'asc' },
+        take: 20,
+        select: { id: true, lot: true, expiresAt: true, quantity: true, product: { select: { id: true, name: true, presentation: true, unit: true } } },
+      }),
+    ])
+    const lowStock = tracked
+      .map((p) => ({ id: p.id, name: p.name, presentation: p.presentation, unit: p.unit, minStock: p.minStock, total: p.lots.reduce((s, l) => s + l.quantity, 0) }))
+      .filter((p) => p.total <= (p.minStock ?? 0))
+
+    return { appointments, preventives: pending, controls, stock: { lowStock, expiringLots } }
   })
 }

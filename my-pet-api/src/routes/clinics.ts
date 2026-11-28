@@ -9,6 +9,7 @@ import {
   uploadLicensePhoto, destroyLicensePhoto, uploadPublicFile,
 } from '../lib/clinic.js'
 import { syncPreventive, unsyncPreventive, syncRecord, unsyncRecord } from '../lib/clinic-sync.js'
+import { StockError, revertPreventiveStock, takeFromStock } from '../lib/stock.js'
 
 // ==========================================================
 // CLÍNICAS VETERINARIAS (/clinics) — etapa 1
@@ -101,11 +102,17 @@ const preventiveSchema = z.object({
   route: z.enum(['INTERNA', 'EXTERNA']).optional().nullable(),
   dateApplied: z.string().min(1, 'Falta la fecha'),
   nextDueDate: optDate,
+  stockLotId: z.string().optional().nullable().transform((v) => v || null), // lote del stock: descuenta 1
 })
 
 const firstError = (e: z.ZodError) => e.issues[0]?.message ?? 'Datos inválidos'
 const newToken = () => randomBytes(24).toString('base64url')
 const toInt = (v: number | null) => (v === null ? null : Math.round(v))
+
+const actorNameOf = async (userId: string) => {
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, lastname: true } })
+  return `${u.name} ${u.lastname}`
+}
 
 export default async function clinicRoutes(app: FastifyInstance) {
   // ---------------------------------------------------------------
@@ -553,9 +560,26 @@ export default async function clinicRoutes(app: FastifyInstance) {
     const parsed = preventiveSchema.safeParse(req.body)
     if (!parsed.success) return reply.status(400).send({ message: firstError(parsed.error) })
     const d = parsed.data
-    const created = await prisma.clinicPreventive.create({
-      data: { ...d, route: d.kind === 'DEWORMING' ? d.route ?? null : null, dateApplied: new Date(d.dateApplied), clinicId, patientId, authorId: member.id },
-    })
+    const byName = await actorNameOf(req.user.sub)
+    let created
+    try {
+      created = await prisma.$transaction(async (tx) => {
+        const lot = d.stockLotId ? await tx.stockLot.findFirst({ where: { id: d.stockLotId, clinicId } }) : null
+        if (d.stockLotId && !lot) throw new StockError('El lote no existe')
+        const row = await tx.clinicPreventive.create({
+          data: {
+            ...d, lot: d.lot ?? (lot?.lot || null),
+            route: d.kind === 'DEWORMING' ? d.route ?? null : null, dateApplied: new Date(d.dateApplied), clinicId, patientId, authorId: member.id,
+          },
+        })
+        // Descuenta 1 dosis del lote elegido
+        if (lot) await takeFromStock(tx, { clinicId, productId: lot.productId, quantity: 1, lotId: lot.id, type: 'USE', reason: 'Aplicación', preventiveId: row.id, byName })
+        return row
+      })
+    } catch (error) {
+      if (error instanceof StockError) return reply.status(400).send({ message: error.message })
+      throw error
+    }
     await syncPreventive(created.id)
     return reply.status(201).send(created)
   })
@@ -566,11 +590,27 @@ export default async function clinicRoutes(app: FastifyInstance) {
     const parsed = preventiveSchema.safeParse(req.body)
     if (!parsed.success) return reply.status(400).send({ message: firstError(parsed.error) })
     const d = parsed.data
-    const { count } = await prisma.clinicPreventive.updateMany({
-      where: { id, clinicId },
-      data: { ...d, route: d.kind === 'DEWORMING' ? d.route ?? null : null, dateApplied: new Date(d.dateApplied) },
-    })
-    if (count === 0) return reply.status(404).send({ message: 'Registro no encontrado' })
+    const existing = await prisma.clinicPreventive.findFirst({ where: { id, clinicId } })
+    if (!existing) return reply.status(404).send({ message: 'Registro no encontrado' })
+    const byName = await actorNameOf(req.user.sub)
+    try {
+      await prisma.$transaction(async (tx) => {
+        // Si cambió el lote del stock: se devuelve la dosis al anterior y se descuenta del nuevo
+        const lot = d.stockLotId ? await tx.stockLot.findFirst({ where: { id: d.stockLotId, clinicId } }) : null
+        if (d.stockLotId && !lot) throw new StockError('El lote no existe')
+        if (existing.stockLotId !== d.stockLotId) {
+          await revertPreventiveStock(tx, id, byName)
+          if (lot) await takeFromStock(tx, { clinicId, productId: lot.productId, quantity: 1, lotId: lot.id, type: 'USE', reason: 'Aplicación', preventiveId: id, byName })
+        }
+        await tx.clinicPreventive.update({
+          where: { id },
+          data: { ...d, lot: d.lot ?? (lot?.lot || null), route: d.kind === 'DEWORMING' ? d.route ?? null : null, dateApplied: new Date(d.dateApplied) },
+        })
+      })
+    } catch (error) {
+      if (error instanceof StockError) return reply.status(400).send({ message: error.message })
+      throw error
+    }
     await syncPreventive(id)
     return { message: 'Actualizado' }
   })
@@ -581,7 +621,11 @@ export default async function clinicRoutes(app: FastifyInstance) {
     const preventive = await prisma.clinicPreventive.findFirst({ where: { id, clinicId }, select: { id: true } })
     if (!preventive) return reply.status(404).send({ message: 'Registro no encontrado' })
     await unsyncPreventive(preventive.id)
-    await prisma.clinicPreventive.delete({ where: { id: preventive.id } })
+    const byName = await actorNameOf(req.user.sub)
+    await prisma.$transaction(async (tx) => {
+      await revertPreventiveStock(tx, preventive.id, byName)
+      await tx.clinicPreventive.delete({ where: { id: preventive.id } })
+    })
     return { message: 'Eliminado' }
   })
 
@@ -680,5 +724,39 @@ export default async function clinicRoutes(app: FastifyInstance) {
       return client.id
     })
     return reply.status(201).send({ clientId })
+  })
+
+  // ---------------------------------------------------------------
+  // VINCULAR UN PACIENTE YA CARGADO con la mascota del dueño (código de PetHealth)
+  // POST /clinics/:clinicId/patients/:patientId/link  { code, petId }
+  // No crea otro cliente: vincula este paciente y su cliente a la cuenta del dueño.
+  // ---------------------------------------------------------------
+  app.post('/:clinicId/patients/:patientId/link', { preHandler: [authenticate] }, async (req, reply) => {
+    const { clinicId, patientId } = req.params as { clinicId: string; patientId: string }
+    if (!(await guardClinic(reply, clinicId, req.user.sub))) return
+    const patient = await findClinicPatient(reply, clinicId, patientId)
+    if (!patient) return
+    const parsed = z.object({ code: z.string().min(4), petId: z.string() }).safeParse(req.body)
+    if (!parsed.success) return reply.status(400).send({ message: 'Datos inválidos' })
+    const owner = await findCodeOwner(parsed.data.code)
+    if (!owner) return reply.status(404).send({ message: 'El código no existe o venció. Pedile al cliente que genere uno nuevo.' })
+    const pet = owner.pets.find((p) => p.id === parsed.data.petId)
+    if (!pet) return reply.status(400).send({ message: 'Esa mascota no es de quien te pasó el código' })
+    const taken = await prisma.clinicPatient.findFirst({ where: { clinicId, petId: pet.id, id: { not: patientId } }, select: { name: true } })
+    if (taken) return reply.status(409).send({ message: `Esa mascota ya está vinculada con el paciente ${taken.name}` })
+    const client = await prisma.clinicClient.findUniqueOrThrow({ where: { id: patient.clientId } })
+    if (client.userId && client.userId !== owner.id) {
+      return reply.status(409).send({ message: 'El cliente de este paciente ya está vinculado a otra cuenta de PetHealth' })
+    }
+
+    await prisma.$transaction([
+      prisma.clinicPatient.update({ where: { id: patientId }, data: { petId: pet.id } }),
+      prisma.clinicClient.update({ where: { id: client.id }, data: { userId: owner.id, ...(client.email ? {} : { email: owner.email }), ...(client.phone ? {} : { phone: owner.phone }) } }),
+      prisma.user.update({ where: { id: owner.id }, data: { clinicLinkCode: null, clinicLinkCodeExpiresAt: null } }),
+    ])
+    // Lo que la clínica ya había aplicado pasa a la libreta del dueño
+    const preventives = await prisma.clinicPreventive.findMany({ where: { patientId }, select: { id: true } })
+    for (const p of preventives) await syncPreventive(p.id)
+    return { message: 'Paciente vinculado' }
   })
 }
