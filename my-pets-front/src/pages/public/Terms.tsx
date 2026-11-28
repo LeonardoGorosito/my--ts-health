@@ -181,10 +181,13 @@ const sections: LegalSection[] = [
             <strong>Recetas y certificados:</strong> solo puede firmarlos un veterinario con la matrícula aprobada, con su propia cuenta. La firma (imagen) que sube es personal: no debe usarla otra persona. Quien firma es responsable del contenido y de que el documento cumpla las normas de su colegio y de la autoridad sanitaria; PetHealth solo permite verificar que fue emitido en la plataforma y si fue anulado.
           </li>
           <li>
+            <strong>Consentimientos:</strong> las plantillas que ofrece PetHealth son un modelo orientativo. Cada veterinaria es responsable de revisarlas y adaptarlas a su práctica y a las normas de su colegio, de explicar el procedimiento al responsable del animal y de verificar su identidad al tomar la firma.
+          </li>
+          <li>
             <strong>Cobros y caja:</strong> los recibos que genera PetHealth son comprobantes internos y no reemplazan a la factura. Cada veterinaria es responsable de emitir los comprobantes fiscales que correspondan ante ARCA y de sus obligaciones impositivas. Los precios, cobros y arqueos los carga la veterinaria.
           </li>
           <li>
-            <strong>Plan:</strong> las veterinarias tienen una prueba gratis de {TRIAL_DAYS} días. Antes de que empiece a cobrarse un plan para veterinarias, vamos a publicar el precio y avisar con anticipación.
+            <strong>Plan:</strong> las veterinarias tienen una prueba gratis de {TRIAL_DAYS} días con todo incluido. Después, el plan Clínica se paga por cada veterinario del equipo (la recepción no paga); antes de cobrarlo vamos a publicar el precio. Si la prueba o el plan terminan, la clínica queda en solo lectura: se puede ver y descargar todo, pero no cargar datos nuevos. Lo ya compartido con los dueños sigue en sus apps y las recetas se siguen pudiendo verificar.
           </li>
         </ul>
       </>

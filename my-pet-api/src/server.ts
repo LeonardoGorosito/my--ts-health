@@ -24,6 +24,9 @@ import clinicDocumentRoutes, { documentVerifyRoutes } from './routes/clinic-docu
 import clinicHospitalRoutes from './routes/clinic-hospital.js'
 import clinicStockRoutes from './routes/clinic-stock.js'
 import clinicBillingRoutes, { receiptRoutes } from './routes/clinic-billing.js'
+import { requireClinicActive } from './lib/clinic-plan.js'
+import clinicImportRoutes from './routes/clinic-import.js'
+import clinicConsentRoutes from './routes/clinic-consents.js'
 
 // trustProxy: en Vercel la IP real del cliente viene en X-Forwarded-For (necesario para el rate limit)
 const app = Fastify({ logger: true, trustProxy: true })
@@ -64,6 +67,15 @@ await app.register(rateLimit, {
 await app.register(fastifyMultipart, { 
   // RECOMENDACIÓN: Subir a 10MB o 15MB para estudios médicos pesados
   limits: { fileSize: 10 * 1024 * 1024 }, 
+})
+
+// PLAN DE LA CLÍNICA: toda ruta que escribe bajo /clinics/:clinicId pasa por requireClinicActive
+// (después de authenticate). Con la prueba o el plan vencido la clínica queda en solo lectura.
+app.addHook('onRoute', (route) => {
+  const methods = ([] as string[]).concat(route.method)
+  if (!route.url.startsWith('/clinics/:clinicId') || methods.every((m) => m === 'GET' || m === 'HEAD')) return
+  const current = route.preHandler ? ([] as unknown[]).concat(route.preHandler) : []
+  route.preHandler = [...current, requireClinicActive] as typeof route.preHandler
 })
 
 // 4. REGISTRAR RUTAS
@@ -115,6 +127,8 @@ app.register(clinicDocumentRoutes, { prefix: '/clinics' }) // recetas, certifica
 app.register(clinicHospitalRoutes, { prefix: '/clinics' }) // internaciones
 app.register(clinicStockRoutes, { prefix: '/clinics' }) // stock
 app.register(clinicBillingRoutes, { prefix: '/clinics' }) // precios, cobros y caja
+app.register(clinicImportRoutes, { prefix: '/clinics' }) // importar clientes y pacientes desde Excel
+app.register(clinicConsentRoutes, { prefix: '/clinics' }) // consentimientos informados
 app.register(receiptRoutes) // GET /receipts/:code (público)
 app.register(documentVerifyRoutes) // GET /documents/verify/:code (público)
 

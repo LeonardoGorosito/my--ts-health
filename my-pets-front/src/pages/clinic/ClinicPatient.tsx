@@ -20,9 +20,10 @@ import { LinkPatientModal } from '../../components/clinic/LinkPatientModal'
 import { DISCHARGE_LABEL, hospitalDay } from '../../lib/hospital'
 import type { DischargeType } from '../../lib/hospital'
 import { card, dangerLink, primaryButton, secondaryButton } from '../../components/clinic/ui'
+import { ConsentsTab } from '../../components/clinic/ConsentsTab'
 import type { ClinicOutlet } from './ClinicShell'
 
-type Tab = 'history' | 'family' | 'preventives' | 'documents' | 'files'
+type Tab = 'history' | 'family' | 'preventives' | 'documents' | 'consents' | 'files'
 
 // ---------------------------------------------------------------
 // FICHA DEL PACIENTE (/clinica/pacientes/:patientId)
@@ -35,7 +36,7 @@ export function ClinicPatient() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(search.get('tab') === 'documentos' ? 'documents' : 'history')
+  const [tab, setTab] = useState<Tab>(search.get('tab') === 'documentos' ? 'documents' : search.get('tab') === 'consentimientos' ? 'consents' : 'history')
   const [editing, setEditing] = useState(false)
   const [preventive, setPreventive] = useState<{ kind: 'VACCINE' | 'DEWORMING'; record: Preventive | null } | null>(null)
 
@@ -93,6 +94,7 @@ export function ClinicPatient() {
       : []),
     { id: 'preventives', label: 'Vacunas y desparasitaciones', count: p.preventives.length },
     { id: 'documents', label: 'Recetas y certificados', count: -1 },
+    { id: 'consents', label: 'Consentimientos', count: -1 },
     { id: 'files', label: 'Estudios', count: p.attachments.length },
   ]
 
@@ -199,6 +201,8 @@ export function ClinicPatient() {
       </div>
 
       {tab === 'history' && <History records={p.records} patientId={p.id} clinical={clinical} />}
+
+      {tab === 'consents' && <ConsentsTab clinicId={clinicId} patientId={p.id} clinical={clinical} />}
 
       {tab === 'family' && p.familyRecord && <FamilyRecord data={p.familyRecord} ownerName={p.client.name} />}
 

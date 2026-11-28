@@ -32,7 +32,8 @@ export function ClinicTeam() {
   const queryClient = useQueryClient()
   const key = ['clinic', clinicId, 'team']
   const { data, isLoading } = useQuery<Team>({ queryKey: key, queryFn: async () => (await api.get(`/clinics/${clinicId}/team`)).data })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: key })
+  const refresh = () => Promise.all([queryClient.invalidateQueries({ queryKey: key }), queryClient.invalidateQueries({ queryKey: ['clinics', 'mine'] })])
+  const sub = membership.subscription
 
   const invite = async (role: 'VET' | 'STAFF') => {
     try {
@@ -82,6 +83,10 @@ export function ClinicTeam() {
           <h2 id="invite-title" className="font-semibold text-gray-900 dark:text-white">Invitar al equipo</h2>
           <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
             Creá un link y mandáselo. Vence a los 7 días y sirve para una sola persona. Los veterinarios cargan su matrícula al aceptar.
+          </p>
+          <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">
+            {sub.seats === null ? 'En la prueba podés sumar todos los veterinarios que quieras.' : <>Veterinarios: <strong className="tabular-nums">{sub.vetsUsed} de {sub.seats}</strong> del plan.</>}{' '}
+            La recepción no tiene costo. <Link to="/clinica/plan" className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">Ver el plan</Link>
           </p>
           <div className="mt-4 flex flex-col gap-2">
             <button type="button" onClick={() => invite('VET')} className={primaryButton}><Link2 size={18} aria-hidden="true" /> Invitar veterinario/a</button>

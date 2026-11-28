@@ -48,6 +48,10 @@ import { SalesList, SaleDetail } from '../pages/clinic/billing/Sales'
 import { SaleForm } from '../pages/clinic/billing/SaleForm'
 import { Prices } from '../pages/clinic/billing/Prices'
 import { Reports } from '../pages/clinic/billing/Reports'
+import { ClinicPlan } from '../pages/clinic/ClinicPlan'
+import { ImportClients } from '../pages/clinic/ImportClients'
+import { ConsentForm } from '../pages/clinic/ConsentForm'
+import { ConsentPage } from '../pages/clinic/ConsentPage'
 import { AdminPlans } from '../pages/AdminPlans'
 
 // ------------------------------------------------------------------
@@ -143,6 +147,7 @@ export function AppRouter() {
           <Route path="internacion/:id" element={<HospitalizationPage />} />
           <Route path="stock" element={<ClinicStock />} />
           <Route path="stock/:id" element={<StockProductPage />} />
+          <Route path="plan" element={<ClinicPlan />} />
           <Route path="caja" element={<CashLayout />}>
             <Route index element={<CashDay />} />
             <Route path="cobros" element={<SalesList />} />
@@ -152,11 +157,14 @@ export function AppRouter() {
             <Route path="reportes" element={<Reports />} />
           </Route>
           <Route path="clientes" element={<ClinicClients />} />
+          <Route path="clientes/importar" element={<ImportClients />} />
           <Route path="clientes/:clientId" element={<ClinicClientDetail />} />
           <Route path="pacientes/:patientId" element={<ClinicPatient />} />
           <Route path="pacientes/:patientId/consulta/nueva" element={<ClinicRecordForm />} />
           <Route path="pacientes/:patientId/consulta/:recordId" element={<ClinicRecordForm />} />
           <Route path="pacientes/:patientId/receta/nueva" element={<ClinicDocumentForm kind="PRESCRIPTION" />} />
+          <Route path="pacientes/:patientId/consentimiento/nuevo" element={<ConsentForm />} />
+          <Route path="consentimientos/:id" element={<ConsentPage />} />
           <Route path="pacientes/:patientId/certificado/nuevo" element={<ClinicDocumentForm kind="CERTIFICATE" />} />
           <Route path="equipo" element={<ClinicTeam />} />
           <Route path="datos" element={<ClinicSettings />} />

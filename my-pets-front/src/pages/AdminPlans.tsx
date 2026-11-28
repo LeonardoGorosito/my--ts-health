@@ -6,6 +6,7 @@ import { api } from '../lib/axios'
 import { TIER_LABEL } from '../lib/plans'
 import type { Subscription } from '../context/AuthContext'
 import { AdminLicenses } from '../components/AdminLicenses'
+import { AdminClinicPlans } from '../components/AdminClinicPlans'
 
 type AdminUser = {
   email: string
@@ -115,6 +116,8 @@ export function AdminPlans() {
           </div>
         </div>
       )}
+
+      <AdminClinicPlans />
 
       <AdminLicenses />
     </div>

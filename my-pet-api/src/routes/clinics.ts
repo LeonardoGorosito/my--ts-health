@@ -2,6 +2,7 @@ import { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { randomBytes } from 'node:crypto'
 import { prisma } from '../db.js'
+import { CLINIC_EXPIRED, getClinicSubscription, vetSeatAvailable } from '../lib/clinic-plan.js'
 import { authenticate } from '../hooks/authenticate.js'
 import { destroyCloudinaryUrl } from '../lib/cloudinary-assets.js'
 import {
@@ -124,7 +125,9 @@ export default async function clinicRoutes(app: FastifyInstance) {
       orderBy: { createdAt: 'asc' },
       include: { clinic: true },
     })
-    return memberships.map((m) => ({
+    const subs = await Promise.all(memberships.map((m) => getClinicSubscription(m.clinicId)))
+    return memberships.map((m, i) => ({
+      subscription: subs[i],
       memberId: m.id,
       role: m.role,
       licenseNumber: m.licenseNumber,
@@ -245,6 +248,11 @@ export default async function clinicRoutes(app: FastifyInstance) {
     const { role } = (req.body ?? {}) as { role?: string }
     if (role !== 'VET' && role !== 'STAFF') return reply.status(400).send({ message: 'Rol inválido' })
     if (!(await guardClinic(reply, clinicId, req.user.sub, CAN.manageClinic))) return
+    if (role === 'VET') {
+      const pending = await prisma.clinicInvite.count({ where: { clinicId, role: 'VET', usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } } })
+      const seat = await vetSeatAvailable(clinicId, pending)
+      if (!seat.ok) return reply.status(402).send(seat.error)
+    }
     const invite = await prisma.clinicInvite.create({
       data: { clinicId, role, token: newToken(), expiresAt: new Date(Date.now() + INVITE_DAYS * DAY_MS) },
     })
@@ -292,6 +300,13 @@ export default async function clinicRoutes(app: FastifyInstance) {
     }
     const already = await prisma.clinicMember.findUnique({ where: { clinicId_userId: { clinicId: invite.clinicId, userId: req.user.sub } } })
     if (already) return { clinicId: invite.clinicId }
+    // Con la clínica en solo lectura no se suma gente; un VET además necesita un lugar en el plan
+    const sub = await getClinicSubscription(invite.clinicId)
+    if (sub.readOnly) return reply.status(402).send({ ...CLINIC_EXPIRED, message: 'La clínica no tiene el plan activo. Avisale a quien la administra.' })
+    if (invite.role === 'VET') {
+      const seat = await vetSeatAvailable(invite.clinicId)
+      if (!seat.ok) return reply.status(402).send({ ...seat.error, message: 'La clínica no tiene lugar para otro veterinario en su plan. Avisale a quien la administra.' })
+    }
 
     let license = {}
     if (invite.role === 'VET') {
@@ -407,6 +422,9 @@ export default async function clinicRoutes(app: FastifyInstance) {
     if (await prisma.sale.count({ where: { clinicId, clientId, status: { not: 'VOID' } } })) {
       return reply.status(409).send({ message: 'Este cliente tiene cobros registrados y no se puede eliminar. Podés anular los cobros primero.' })
     }
+    if (await prisma.clinicConsent.count({ where: { clinicId, status: 'SIGNED', patient: { clientId } } })) {
+      return reply.status(409).send({ message: 'Este cliente tiene consentimientos firmados y no se puede eliminar.' })
+    }
     await Promise.all(client.patients.flatMap((p) => p.attachments.map((a) => destroyCloudinaryUrl(a.url))))
     await prisma.clinicClient.delete({ where: { id: client.id } })
     return { message: 'Cliente eliminado' }
@@ -489,6 +507,10 @@ export default async function clinicRoutes(app: FastifyInstance) {
     const { clinicId, patientId } = req.params as { clinicId: string; patientId: string }
     if (!(await guardClinic(reply, clinicId, req.user.sub, CAN.deleteRecords))) return
     if (!(await findClinicPatient(reply, clinicId, patientId))) return
+    // Un consentimiento firmado es un registro legal: no se pierde borrando al paciente
+    if (await prisma.clinicConsent.count({ where: { patientId, status: 'SIGNED' } })) {
+      return reply.status(409).send({ message: 'Este paciente tiene consentimientos firmados y no se puede eliminar.' })
+    }
     const files = await prisma.clinicAttachment.findMany({ where: { patientId }, select: { url: true } })
     await Promise.all(files.map((f) => destroyCloudinaryUrl(f.url)))
     await prisma.clinicPatient.delete({ where: { id: patientId } })

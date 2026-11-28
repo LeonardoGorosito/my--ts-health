@@ -242,3 +242,12 @@ html, body {
   html, body { background: #ffffff !important; }
   .record-sheet { font-size: 11.5px; }
 }
+
+/* Páginas internas que se imprimen (consentimientos): solo sale la hoja, sin navbar ni pestañas.
+   La página agrega la clase print-only-sheet al body mientras está abierta. */
+@media print {
+  body.print-only-sheet * { visibility: hidden; }
+  body.print-only-sheet .print-area,
+  body.print-only-sheet .print-area * { visibility: visible; }
+  body.print-only-sheet .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; margin: 0; padding: 0; box-shadow: none; border: 0; }
+}

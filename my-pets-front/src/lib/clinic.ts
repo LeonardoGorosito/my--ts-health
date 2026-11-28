@@ -23,7 +23,19 @@ export type Clinic = {
   trialEndsAt: string
 }
 
+// Plan de la clínica (backend: my-pet-api/src/lib/clinic-plan.ts)
+export type ClinicSubscription = {
+  tier: 'TRIAL' | 'ACTIVE' | 'EXPIRED'
+  trialEndsAt: string
+  planExpiresAt: string | null
+  trialDaysLeft: number
+  seats: number | null // null = sin límite (prueba)
+  vetsUsed: number
+  readOnly: boolean
+}
+
 export type Membership = {
+  subscription: ClinicSubscription
   memberId: string
   role: ClinicRole
   licenseNumber: string | null
@@ -260,7 +272,7 @@ export function reminderText(a: Appointment, clinicName: string) {
 }
 
 // Veterinarios de la clínica (para asignar turnos y filtrar la agenda)
-type TeamMember = { id: string; role: ClinicRole; user: { name: string; lastname: string } }
+type TeamMember = { id: string; role: ClinicRole; licenseNumber?: string | null; user: { name: string; lastname: string } }
 export function useClinicVets(clinicId: string) {
   return useQuery({
     queryKey: ['clinic', clinicId, 'team'],

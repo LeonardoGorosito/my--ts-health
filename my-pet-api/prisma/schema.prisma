@@ -268,17 +268,19 @@ enum PreventiveKind {
 }
 
 model Clinic {
-  id          String   @id @default(cuid())
-  name        String
-  address     String
-  city        String
-  province    String
-  phone       String
-  email       String?
-  logoUrl     String?
-  trialEndsAt DateTime // prueba gratis de la clínica (el plan propio se define más adelante)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id            String    @id @default(cuid())
+  name          String
+  address       String
+  city          String
+  province      String
+  phone         String
+  email         String?
+  logoUrl       String?
+  trialEndsAt   DateTime // prueba gratis de la clínica (ver src/lib/clinic-plan.ts)
+  planExpiresAt DateTime? // plan "Clínica" pago vigente hasta esta fecha
+  planSeats     Int? // veterinarios incluidos en el plan (OWNER + VET; recepción no cuenta)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   members          ClinicMember[]
   invites          ClinicInvite[]
@@ -297,6 +299,8 @@ model Clinic {
   sales            Sale[]
   payments         Payment[]
   cashSessions     CashSession[]
+  consents         ClinicConsent[]
+  consentTemplates ConsentTemplate[]
 }
 
 model ClinicMember {
@@ -391,6 +395,7 @@ model ClinicPatient {
   appointments     Appointment[]
   documents        ClinicDocument[]
   hospitalizations Hospitalization[]
+  consents         ClinicConsent[]
 
   @@index([clinicId, name])
   @@index([clientId])
@@ -892,4 +897,59 @@ model CashMovement {
   session     CashSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId])
+}
+
+// ==========================================================
+// CONSENTIMIENTOS INFORMADOS (cirugía, anestesia, eutanasia, internación...)
+// El texto final (ya completado con los datos) queda guardado tal cual se firmó.
+// Firma en pantalla (imagen) o foto del papel firmado: archivos PRIVADOS en Cloudinary.
+// ==========================================================
+enum ConsentStatus {
+  PENDING
+  SIGNED
+  VOID
+}
+
+model ClinicConsent {
+  id              String        @id @default(cuid())
+  clinicId        String
+  patientId       String
+  kind            String // SURGERY | ANESTHESIA | SEDATION | EUTHANASIA | HOSPITALIZATION | OTHER
+  title           String
+  body            String
+  procedure       String?
+  vetId           String? // ClinicMember responsable
+  status          ConsentStatus @default(PENDING)
+  signerName      String?
+  signerDni       String?
+  signerRelation  String? // "Titular", "Autorizado/a por el titular"
+  signedAt        DateTime?
+  signatureMethod String? // SCREEN | PAPER
+  signatureId     String? // public_id privado de la firma en pantalla
+  paperId         String? // public_id privado de la foto del papel firmado
+  createdBy       String
+  voidedAt        DateTime?
+  voidReason      String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  clinic  Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId, patientId])
+}
+
+// Plantillas propias de la clínica (las de PetHealth viven en el front: src/lib/consents.ts)
+model ConsentTemplate {
+  id        String   @id @default(cuid())
+  clinicId  String
+  kind      String
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  clinic Clinic @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, title])
 }

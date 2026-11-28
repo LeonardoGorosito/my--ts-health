@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Mail, MapPin, Pencil, Phone, Plus, UserPlus } from 'lucide-react'
+import { FileSpreadsheet, Mail, MapPin, Pencil, Phone, Plus, UserPlus } from 'lucide-react'
 import { api } from '../../lib/axios'
-import { ageFrom, apiMessage, canDelete, fullName } from '../../lib/clinic'
+import { ageFrom, apiMessage, canDelete, canManage, fullName } from '../../lib/clinic'
 import type { ClinicClient, ClinicPatient } from '../../lib/clinic'
 import { breedOrDefault, speciesName } from '../../lib/species'
 import { SpeciesIcon } from '../../components/SpeciesIcon'
@@ -46,6 +46,9 @@ export function ClinicClients() {
         <button type="button" onClick={() => setCreating(true)} className={primaryButton}>
           <UserPlus size={18} aria-hidden="true" /> Nuevo cliente
         </button>
+        {canManage(membership.role) && (
+          <Link to="/clinica/clientes/importar" className={secondaryButton}><FileSpreadsheet size={18} aria-hidden="true" /> Importar Excel</Link>
+        )}
       </div>
 
       {isLoading ? (

@@ -119,3 +119,18 @@ export async function uploadSignature(file: MultipartFile): Promise<string> {
 // URL firmada para mostrar la firma en el documento (misma lógica que el carnet)
 export const signatureUrl = licensePhotoUrl
 export const destroySignature = destroyLicensePhoto
+
+// ---------- Consentimientos: firma en pantalla y foto del papel firmado (privados) ----------
+export async function uploadConsentImage(file: MultipartFile, kind: 'signature' | 'paper'): Promise<string> {
+  const buffer = await file.toBuffer()
+  const result = await new Promise<{ public_id: string }>((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: `pet-health/consents/${kind}`, type: 'authenticated', resource_type: 'image' },
+      (error, res) => (error || !res ? reject(error) : resolve(res as { public_id: string })),
+    )
+    stream.end(buffer)
+  })
+  return result.public_id
+}
+export const consentImageUrl = licensePhotoUrl
+export const destroyConsentImage = destroyLicensePhoto

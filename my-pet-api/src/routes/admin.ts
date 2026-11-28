@@ -4,6 +4,7 @@ import { prisma } from '../db.js'
 import { authenticate } from '../hooks/authenticate.js'
 import { getSubscription } from '../lib/subscription.js'
 import { licensePhotoUrl } from '../lib/clinic.js'
+import { getClinicSubscription } from '../lib/clinic-plan.js'
 
 // ==========================================================
 // ADMINISTRACIÓN (solo role ADMIN)
@@ -60,6 +61,48 @@ export default async function adminRoutes(app: FastifyInstance) {
     await prisma.user.update({ where: { id: user.id }, data })
     req.log.info({ admin: req.user.sub, target: user.id, ...data }, 'Plan actualizado por admin')
     return { email: user.email, subscription: await getSubscription(user.id) }
+  })
+
+  // ---------------------------------------------------------------
+  // PLAN DE CLÍNICAS: buscar por nombre o email de quien la administra, y asignar el plan
+  // ---------------------------------------------------------------
+  app.get('/clinics', { preHandler: [authenticate, requireAdmin] }, async (req) => {
+    const q = String((req.query as { q?: string }).q ?? '').trim()
+    const like = { contains: q, mode: 'insensitive' as const }
+    const clinics = await prisma.clinic.findMany({
+      where: q ? { OR: [{ name: like }, { members: { some: { role: 'OWNER', user: { email: like } } } }] } : {},
+      orderBy: { createdAt: 'desc' },
+      take: 30,
+      select: {
+        id: true, name: true, city: true, province: true, createdAt: true,
+        members: { where: { role: 'OWNER' }, select: { user: { select: { name: true, lastname: true, email: true } } } },
+        _count: { select: { patients: true } },
+      },
+    })
+    return Promise.all(clinics.map(async (c) => ({ ...c, subscription: await getClinicSubscription(c.id) })))
+  })
+
+  // months > 0 suma meses (desde el vencimiento si sigue vigente); months = 0 solo cambia los lugares;
+  // remove = true quita el plan
+  app.put('/clinic-plan', { preHandler: [authenticate, requireAdmin] }, async (req, reply) => {
+    const parsed = z.object({
+      clinicId: z.string(),
+      months: z.number().int().min(0).max(24),
+      seats: z.number().int().min(1).max(50),
+      remove: z.boolean().optional().default(false),
+    }).safeParse(req.body)
+    if (!parsed.success) return reply.code(400).send({ message: 'Datos inválidos' })
+    const { clinicId, months, seats, remove } = parsed.data
+    const clinic = await prisma.clinic.findUnique({ where: { id: clinicId } })
+    if (!clinic) return reply.code(404).send({ message: 'Clínica no encontrada' })
+    const now = new Date()
+    const base = clinic.planExpiresAt && clinic.planExpiresAt > now ? clinic.planExpiresAt : now
+    const data = remove
+      ? { planExpiresAt: null, planSeats: null }
+      : { planExpiresAt: months > 0 ? new Date(base.getTime() + months * 30 * DAY_MS) : clinic.planExpiresAt, planSeats: seats }
+    await prisma.clinic.update({ where: { id: clinicId }, data })
+    req.log.info({ admin: req.user.sub, clinicId, ...data }, 'Plan de clínica actualizado por admin')
+    return { subscription: await getClinicSubscription(clinicId) }
   })
 
   // ---------------------------------------------------------------

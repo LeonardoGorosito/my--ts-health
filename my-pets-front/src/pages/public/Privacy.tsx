@@ -109,6 +109,9 @@ const sections: LegalSection[] = [
         <p>
           Cuando una veterinaria registra un cobro, guardamos el detalle (lo que se cobró, los importes, los medios de pago y quién lo registró) para su caja y sus reportes. Cada cobro tiene un recibo con un link de código largo y aleatorio que la veterinaria puede mandarte: quien tenga ese link ve el recibo con el nombre de la veterinaria, tu nombre y DNI (si lo cargó), el nombre de la mascota y el detalle del cobro.
         </p>
+        <p>
+          Los consentimientos informados (cirugía, anestesia, eutanasia, internación) guardan el texto tal como se firmó, el nombre, DNI y carácter de quien firma, la fecha y hora, y la firma hecha en pantalla o la foto del papel firmado. La firma y la foto se guardan como archivos privados: solo las ve el equipo de la veterinaria. Si la veterinaria importa sus clientes desde un Excel, esos datos quedan bajo su responsabilidad, igual que los que carga a mano.
+        </p>
       </>
     ),
   },

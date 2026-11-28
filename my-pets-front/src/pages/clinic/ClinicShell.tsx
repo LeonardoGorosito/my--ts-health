@@ -17,7 +17,8 @@ export function ClinicShell() {
   if (isLoading) return <Loader text="Cargando la clínica..." />
   if (!membership) return <Navigate to="/veterinarias/registro" replace />
 
-  const { clinic, role, licenseStatus, licenseNote } = membership
+  const { clinic, role, licenseStatus, licenseNote, subscription: sub } = membership
+  const planDaysLeft = sub.tier === 'ACTIVE' && sub.planExpiresAt ? Math.ceil((new Date(sub.planExpiresAt).getTime() - Date.now()) / 86_400_000) : null
   const tabs = [
     { to: '/clinica', label: 'Inicio', end: true },
     { to: '/clinica/agenda', label: 'Agenda', end: false },
@@ -65,6 +66,20 @@ export function ClinicShell() {
           <NavLink to="/clinica/datos" className="font-semibold underline">Revisá los datos y volvé a enviarla</NavLink>.
         </div>
       )}
+
+      {sub.readOnly ? (
+        <div role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-100">
+          <strong>La clínica está en solo lectura.</strong> Terminó la prueba o el plan: podés ver y descargar todo, pero no cargar datos nuevos.{' '}
+          <NavLink to="/clinica/plan" className="font-semibold underline">Ver el plan</NavLink>
+        </div>
+      ) : (sub.tier === 'TRIAL' && sub.trialDaysLeft <= 7) || (planDaysLeft !== null && planDaysLeft <= 7) ? (
+        <div role="status" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">
+          {sub.tier === 'TRIAL'
+            ? <>Te {sub.trialDaysLeft === 1 ? 'queda 1 día' : `quedan ${sub.trialDaysLeft} días`} de prueba gratis.</>
+            : <>El plan de la clínica vence en {planDaysLeft} {planDaysLeft === 1 ? 'día' : 'días'}.</>}{' '}
+          <NavLink to="/clinica/plan" className="font-semibold underline">Ver el plan</NavLink>
+        </div>
+      ) : null}
 
       <nav aria-label="Secciones de la clínica" className="mb-8 flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-zinc-800">
         {tabs.map((t) => (

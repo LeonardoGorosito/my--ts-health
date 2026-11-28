@@ -46,6 +46,27 @@ export const TIER_LABEL: Record<Tier, string> = {
   EXPIRED: 'Sin plan',
 }
 
+// ---------- Plan para veterinarias ----------
+// Un solo plan "Clínica" con todo incluido; el precio es por veterinario (dueño + veterinarios).
+// La recepción no paga. Precio null = todavía no publicado (se muestra "a confirmar").
+// Límites reales: my-pet-api/src/lib/clinic-plan.ts.
+export const CLINIC_PLAN = {
+  name: 'Clínica',
+  pricePerVet: null as Record<Currency, number> | null,
+  tagline: 'Todo para el día a día de tu veterinaria.',
+  features: [
+    'Historia clínica, vacunas y estudios',
+    'Agenda por veterinario y panel del día',
+    'Recetas y certificados con firma y QR',
+    'Internación, stock por lotes y consentimientos',
+    'Cobros, cuenta corriente y caja',
+    'Recepción sin costo: invitá a todo tu equipo',
+  ],
+}
+
+export type ClinicTier = 'TRIAL' | 'ACTIVE' | 'EXPIRED'
+export const CLINIC_TIER_LABEL: Record<ClinicTier, string> = { TRIAL: 'Prueba gratis', ACTIVE: 'Plan Clínica', EXPIRED: 'Sin plan · solo lectura' }
+
 export function formatPrice(amount: number, currency: Currency) {
   return new Intl.NumberFormat(currency === 'ARS' ? 'es-AR' : 'en-US', {
     style: 'currency',

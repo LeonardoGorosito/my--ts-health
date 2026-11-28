@@ -19,6 +19,7 @@
     "react-hook-form": "^7.66.0",
     "react-qr-code": "^2.2.0",
     "react-router-dom": "^7.9.5",
+    "read-excel-file": "9.3.14",
     "sonner": "^2.0.7",
     "tw-animate-css": "^1.3.4",
     "zod": "^4.1.12"

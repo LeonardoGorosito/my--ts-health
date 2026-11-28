@@ -186,6 +186,18 @@ Un video por función, armado a partir de todo lo que se fue sumando a la app (h
 - **Guion:** abrir caja con $ 20.000 → cobros del día → un pago a proveedor → "Cerrar caja" → contar → "Coincide: sin diferencia" → saltar a Reportes del mes.
 - **Qué grabar:** Caja del día, el modal de cierre y la pantalla de Reportes con el gráfico por día.
 
+### 33. Te mudás de sistema en 2 minutos
+- **Qué resuelve:** la veterinaria que tiene años de clientes en un Excel o en otro sistema los sube de una vez: reconoce las columnas solas, junta las mascotas del mismo dueño y no duplica a nadie.
+- **Gancho:** *"¿Tenés 2.000 clientes en un Excel? Ya están en PetHealth."*
+- **Guion:** planilla desordenada en pantalla → arrastrar el archivo → columnas reconocidas → vista previa "812 clientes · 1.140 pacientes" → "Importar" → lista de clientes llena.
+- **Qué grabar:** la pantalla de importación con un Excel de ejemplo (datos inventados) y la lista de clientes al final.
+
+### 34. El consentimiento se firma en la tablet
+- **Qué resuelve:** cirugía, anestesia, eutanasia o internación con el texto ya completado con los datos del paciente; el dueño firma con el dedo y queda guardado con fecha, hora y DNI. Si prefieren papel, se imprime y se sube la foto.
+- **Gancho:** *"Se terminó buscar el consentimiento firmado en una carpeta."*
+- **Guion:** ficha del paciente → "Nuevo consentimiento" → plantilla de castración → la tablet pasa al dueño → firma con el dedo → "Firmado" en la ficha.
+- **Qué grabar:** el formulario con la vista previa, la firma en una tablet o celular (manos reales) y la hoja final.
+
 ---
 
 ## Serie 3: contenido de marca y comunidad
@@ -212,7 +224,7 @@ Un video por función, armado a partir de todo lo que se fue sumando a la app (h
 1. **Lanzamiento de la cuenta:** Placo (26) → la placa QR (1) → modo perdida (2).
 2. **Valor para dueños:** libreta (4) → tratamientos (6) → compartir con la familia (9) → PDF (8).
 3. **Puente hacia veterinarias:** código para tu veterinaria (11) → recetas en tu app (12).
-4. **Serie para veterinarias:** tu veterinaria ordenada (16) → historia clínica (17) → agenda (18) → recetas con QR (21) → internación (22) → stock (23) → cobros (31) → caja (32).
+4. **Serie para veterinarias:** tu veterinaria ordenada (16) → historia clínica (17) → agenda (18) → recetas con QR (21) → internación (22) → stock (23) → cobros (31) → caja (32) → importar (33) → consentimientos (34).
 5. Intercalar contenido de marca (27, 28, 29) cada 3 o 4 videos.
 
 ## Cómo reutilizar el proyecto de video

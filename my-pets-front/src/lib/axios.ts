@@ -13,7 +13,9 @@ export const api = axios.create({
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error?.response?.status === 402) {
+    // Los 402 de la clínica (CLINIC_*) los muestra cada formulario con su mensaje; el aviso fijo
+    // de la sección clínica ya lleva a /clinica/plan
+    if (error?.response?.status === 402 && !String(error.response.data?.code ?? '').startsWith('CLINIC_')) {
       toast.warning(error.response.data?.message || 'Tu plan no incluye esta acción', {
         id: 'plan-required', // un solo aviso aunque fallen varios pedidos juntos
         action: { label: 'Ver planes', onClick: () => window.location.assign('/app/plan') },
