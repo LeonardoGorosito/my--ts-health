@@ -102,3 +102,20 @@ export async function readMultipart(parts: AsyncIterableIterator<import('@fastif
   }
   return { fields, files }
 }
+
+// ---------- Firma del veterinario: imagen privada en Cloudinary ----------
+export async function uploadSignature(file: MultipartFile): Promise<string> {
+  const buffer = await file.toBuffer()
+  const result = await new Promise<{ public_id: string }>((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: 'pet-health/signatures', type: 'authenticated', resource_type: 'image' },
+      (error, res) => (error || !res ? reject(error) : resolve(res as { public_id: string })),
+    )
+    stream.end(buffer)
+  })
+  return result.public_id
+}
+
+// URL firmada para mostrar la firma en el documento (misma lógica que el carnet)
+export const signatureUrl = licensePhotoUrl
+export const destroySignature = destroyLicensePhoto

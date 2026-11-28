@@ -7,6 +7,7 @@ import { api } from '../../lib/axios'
 import { LICENSE_LABEL, PROVINCES, apiMessage, canClinical, canManage } from '../../lib/clinic'
 import { Field, card, inputClass, primaryButton } from '../../components/clinic/ui'
 import { FilePick } from './ClinicSignup'
+import { SignatureCard } from '../../components/clinic/SignatureCard'
 import type { ClinicOutlet } from './ClinicShell'
 
 // ==========================================================
@@ -96,6 +97,8 @@ export function ClinicSettings() {
           <div><button type="submit" disabled={savingLicense} className={primaryButton}>{savingLicense ? 'Enviando...' : 'Enviar a revisión'}</button></div>
         </form>
       )}
+
+      {canClinical(role) && <SignatureCard clinicId={clinic.id} />}
     </div>
   )
 }

@@ -13,10 +13,14 @@ import os from 'node:os'
 
 
 // Próximos turnos en veterinarias (pacientes vinculados con el código del dueño)
-const upcomingAppointmentsInclude = () => ({
+const upcomingAppointmentsInclude = (withDocuments = false) => ({
   clinicPatients: {
     select: {
       clinic: { select: { name: true, phone: true, address: true } },
+      // Recetas y certificados compartidos con la familia (solo en el perfil)
+      ...(withDocuments
+        ? { documents: { where: { sharedWithOwner: true, voidedAt: null }, orderBy: { date: 'desc' as const }, select: { id: true, kind: true, number: true, date: true, verifyCode: true } } }
+        : {}),
       appointments: {
         where: { startsAt: { gte: new Date() }, status: { in: ['SCHEDULED', 'CONFIRMED'] as ('SCHEDULED' | 'CONFIRMED')[] } },
         orderBy: { startsAt: 'asc' as const },
@@ -28,10 +32,15 @@ const upcomingAppointmentsInclude = () => ({
 })
 
 type WithClinicPatients = {
-  clinicPatients: { clinic: { name: string; phone: string; address: string }; appointments: { id: string; startsAt: Date; reason: string }[] }[]
+  clinicPatients: {
+    clinic: { name: string; phone: string; address: string }
+    appointments: { id: string; startsAt: Date; reason: string }[]
+    documents?: { id: string; kind: string; number: number; date: Date; verifyCode: string }[]
+  }[]
 }
 const flattenAppointments = <T extends WithClinicPatients>({ clinicPatients, ...pet }: T) => ({
   ...pet,
+  clinicDocuments: clinicPatients.flatMap((cp) => (cp.documents ?? []).map((d) => ({ ...d, clinicName: cp.clinic.name }))),
   upcomingAppointments: clinicPatients
     .flatMap((cp) => cp.appointments.map((a) => ({ ...a, clinicName: cp.clinic.name, clinicPhone: cp.clinic.phone, clinicAddress: cp.clinic.address })))
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()),
@@ -137,7 +146,7 @@ export default async function petRoutes(app: FastifyInstance) {
         where: { id, ...accessibleBy(req.user.sub) },
         include: {
           owner: { select: { name: true, lastname: true } },
-          ...upcomingAppointmentsInclude(),
+          ...upcomingAppointmentsInclude(true),
           vaccinations: true,
           medicalHistory: { orderBy: { date: 'desc' } },
           attachments: { orderBy: { createdAt: 'desc' } },

@@ -268,3 +268,46 @@ export function useClinicVets(clinicId: string) {
     staleTime: 60_000,
   })
 }
+
+// ==========================================================
+// RECETAS Y CERTIFICADOS (etapa 2b)
+// ==========================================================
+export type DocumentKind = 'PRESCRIPTION' | 'CERT_VACCINATION' | 'CERT_HEALTH' | 'CERT_OTHER'
+
+export type PrescriptionItem = {
+  drug: string
+  presentation: string
+  dose: string
+  frequencyHours: number
+  durationDays: number | null // null = continuo
+  instructions: string
+}
+
+export type CertificateContent = {
+  title: string
+  body: string
+  destination?: string
+  vaccines?: { name: string; lot?: string | null; dateApplied: string; nextDueDate?: string | null }[]
+}
+
+export type DocumentSummary = {
+  id: string
+  kind: DocumentKind
+  number: number
+  date: string
+  verifyCode: string
+  authorName: string
+  sharedWithOwner: boolean
+  voidedAt: string | null
+  content: { items?: PrescriptionItem[]; title?: string }
+}
+
+export const DOC_KIND_LABEL: Record<DocumentKind, string> = {
+  PRESCRIPTION: 'Receta',
+  CERT_VACCINATION: 'Certificado de vacunación',
+  CERT_HEALTH: 'Certificado de salud',
+  CERT_OTHER: 'Certificado',
+}
+
+// Link público del documento (el QR impreso apunta acá)
+export const documentUrl = (code: string) => `${window.location.origin}/documento/${code}`

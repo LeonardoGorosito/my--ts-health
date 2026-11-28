@@ -36,6 +36,8 @@ import { ClinicRecordForm } from '../pages/clinic/ClinicRecordForm'
 import { ClinicTeam, ClinicInviteAccept } from '../pages/clinic/ClinicTeam'
 import { ClinicSettings } from '../pages/clinic/ClinicSettings'
 import { ClinicAgenda } from '../pages/clinic/ClinicAgenda'
+import { ClinicDocumentForm } from '../pages/clinic/ClinicDocumentForm'
+import { DocumentPage } from '../pages/public/DocumentPage'
 import { AdminPlans } from '../pages/AdminPlans'
 
 // ------------------------------------------------------------------
@@ -86,6 +88,8 @@ export function AppRouter() {
       <Route path="/public/pet/:id" element={<PublicPetProfile />} />
       {/* Ficha de solo lectura para el veterinario (link temporal, sin cuenta) */}
       <Route path="/vet/:token" element={<VetRecord />} />
+      {/* Receta o certificado veterinario: verificación pública (QR) e impresión */}
+      <Route path="/documento/:code" element={<DocumentPage />} />
       {/* Invitación de la familia: funciona con o sin sesión iniciada */}
       <Route path="/invitacion/:token" element={<AcceptInvite />} />
       {/* Invitación al equipo de una veterinaria (con o sin sesión) */}
@@ -129,6 +133,8 @@ export function AppRouter() {
           <Route path="pacientes/:patientId" element={<ClinicPatient />} />
           <Route path="pacientes/:patientId/consulta/nueva" element={<ClinicRecordForm />} />
           <Route path="pacientes/:patientId/consulta/:recordId" element={<ClinicRecordForm />} />
+          <Route path="pacientes/:patientId/receta/nueva" element={<ClinicDocumentForm kind="PRESCRIPTION" />} />
+          <Route path="pacientes/:patientId/certificado/nuevo" element={<ClinicDocumentForm kind="CERTIFICATE" />} />
           <Route path="equipo" element={<ClinicTeam />} />
           <Route path="datos" element={<ClinicSettings />} />
         </Route>

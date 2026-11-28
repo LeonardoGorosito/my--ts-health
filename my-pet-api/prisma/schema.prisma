@@ -167,16 +167,19 @@ model Attachment {
 
 // Medicación y tratamientos. endDate null = tratamiento continuo (crónico)
 model Treatment {
-  id             String    @id @default(cuid())
-  name           String // medicamento
-  dose           String? // ej: "1/2 comprimido", "5 ml"
-  frequencyHours Int // cada cuántas horas: 6, 8, 12, 24, 48, 168...
-  startDate      DateTime
-  endDate        DateTime?
-  notes          String?
-  petId          String
-  createdAt      DateTime  @default(now())
-  pet            Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+  id               String    @id @default(cuid())
+  name             String // medicamento
+  dose             String? // ej: "1/2 comprimido", "5 ml"
+  frequencyHours   Int // cada cuántas horas: 6, 8, 12, 24, 48, 168...
+  startDate        DateTime
+  endDate          DateTime?
+  notes            String?
+  // Recetado por una veterinaria (paciente vinculado): ver src/routes/clinic-documents.ts
+  clinicDocumentId String?
+  sourceClinic     String?
+  petId            String
+  createdAt        DateTime  @default(now())
+  pet              Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
 
   @@index([petId])
 }
@@ -285,6 +288,8 @@ model Clinic {
   preventives  ClinicPreventive[]
   attachments  ClinicAttachment[]
   appointments Appointment[]
+  documents    ClinicDocument[]
+  medications  ClinicMedication[]
 }
 
 model ClinicMember {
@@ -300,12 +305,14 @@ model ClinicMember {
   licenseStatus     LicenseStatus?
   licenseNote       String? // motivo del rechazo
   licenseReviewedAt DateTime?
+  signatureId       String? // firma (imagen privada en Cloudinary) para recetas y certificados
   createdAt         DateTime       @default(now())
 
   clinic       Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   records      ClinicalRecord[]
   appointments Appointment[]
+  documents    ClinicDocument[]
 
   @@unique([clinicId, userId])
   @@index([userId])
@@ -373,6 +380,7 @@ model ClinicPatient {
   preventives  ClinicPreventive[]
   attachments  ClinicAttachment[]
   appointments Appointment[]
+  documents    ClinicDocument[]
 
   @@index([clinicId, name])
   @@index([clientId])
@@ -487,4 +495,55 @@ model Appointment {
 
   @@index([clinicId, startsAt])
   @@index([patientId, startsAt])
+}
+
+// ==========================================================
+// RECETAS Y CERTIFICADOS (etapa 2b)
+// Cada documento guarda una copia de los datos del profesional al firmar
+// (aunque después cambie o se vaya de la clínica) y un código para verificarlo
+// en /documento/:verifyCode (el QR impreso apunta ahí).
+// ==========================================================
+enum DocumentKind {
+  PRESCRIPTION
+  CERT_VACCINATION
+  CERT_HEALTH
+  CERT_OTHER
+}
+
+model ClinicDocument {
+  id              String       @id @default(cuid())
+  clinicId        String
+  patientId       String
+  authorId        String? // ClinicMember que firmó
+  kind            DocumentKind
+  number          Int // numeración propia de cada clínica
+  date            DateTime
+  content         Json // receta: { items, notes } · certificado: { title, body, destination?, vaccines? }
+  verifyCode      String       @unique
+  authorName      String
+  authorLicense   String
+  authorIssuer    String
+  sharedWithOwner Boolean      @default(false)
+  voidedAt        DateTime?
+  createdAt       DateTime     @default(now())
+
+  clinic  Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  author  ClinicMember? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@unique([clinicId, number])
+  @@index([patientId])
+}
+
+// Listado de medicamentos de la clínica para autocompletar recetas (el stock llega en la etapa 4)
+model ClinicMedication {
+  id           String   @id @default(cuid())
+  clinicId     String
+  name         String
+  presentation String   @default("")
+  defaultDose  String?
+  createdAt    DateTime @default(now())
+  clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+
+  @@unique([clinicId, name, presentation])
 }

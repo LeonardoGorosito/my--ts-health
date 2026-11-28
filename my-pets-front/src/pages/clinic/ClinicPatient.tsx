@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type React from 'react'
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { AlertTriangle, CalendarPlus, FileText, Pencil, Plus, Stethoscope, Trash2, Upload } from 'lucide-react'
@@ -13,11 +13,12 @@ import { breedOrDefault, speciesName } from '../../lib/species'
 import { SpeciesIcon } from '../../components/SpeciesIcon'
 import { PatientFormModal, PreventiveFormModal } from '../../components/clinic/forms'
 import { FamilyRecord } from '../../components/clinic/FamilyRecord'
+import { DocumentsTab } from '../../components/clinic/DocumentsTab'
 import { AppointmentFormModal } from '../../components/clinic/appointments'
 import { card, dangerLink, primaryButton, secondaryButton } from '../../components/clinic/ui'
 import type { ClinicOutlet } from './ClinicShell'
 
-type Tab = 'history' | 'family' | 'preventives' | 'files'
+type Tab = 'history' | 'family' | 'preventives' | 'documents' | 'files'
 
 // ---------------------------------------------------------------
 // FICHA DEL PACIENTE (/clinica/pacientes/:patientId)
@@ -29,7 +30,8 @@ export function ClinicPatient() {
   const { patientId } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState<Tab>('history')
+  const [search] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(search.get('tab') === 'documentos' ? 'documents' : 'history')
   const [editing, setEditing] = useState(false)
   const [preventive, setPreventive] = useState<{ kind: 'VACCINE' | 'DEWORMING'; record: Preventive | null } | null>(null)
 
@@ -79,6 +81,7 @@ export function ClinicPatient() {
       ? [{ id: 'family' as Tab, label: 'Ficha de la familia', count: p.familyRecord.vaccinations.length + p.familyRecord.dewormings.length + p.familyRecord.medicalHistory.length + p.familyRecord.treatments.length }]
       : []),
     { id: 'preventives', label: 'Vacunas y desparasitaciones', count: p.preventives.length },
+    { id: 'documents', label: 'Recetas y certificados', count: -1 },
     { id: 'files', label: 'Estudios', count: p.attachments.length },
   ]
 
@@ -151,7 +154,7 @@ export function ClinicPatient() {
               tab === t.id ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400' : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'
             }`}
           >
-            {t.label} <span className="ml-1 tabular-nums text-gray-500 dark:text-gray-500">{t.count}</span>
+            {t.label} {t.count >= 0 && <span className="ml-1 tabular-nums text-gray-500 dark:text-gray-500">{t.count}</span>}
           </button>
         ))}
       </div>
@@ -173,6 +176,8 @@ export function ClinicPatient() {
           }}
         />
       )}
+
+      {tab === 'documents' && <DocumentsTab membership={membership} patientId={p.id} clinical={clinical} />}
 
       {tab === 'files' && (
         <Files

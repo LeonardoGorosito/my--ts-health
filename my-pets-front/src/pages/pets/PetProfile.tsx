@@ -46,6 +46,8 @@ import type { Treatment } from '../../lib/treatments'
 import { LostModeModal } from '../../components/LostModeModal'
 import { breedOrDefault, speciesName } from '../../lib/species'
 import { ShareModal } from '../../components/ShareModal'
+import { DOC_KIND_LABEL } from '../../lib/clinic'
+import type { DocumentKind } from '../../lib/clinic'
 import { useQueryClient } from '@tanstack/react-query'
 
 // --- FUNCIÓN AUXILIAR: CALCULAR EDAD ---
@@ -97,6 +99,8 @@ interface PetDetail {
   owner?: { name: string; lastname: string }
   // Turnos en veterinarias (si la mascota está vinculada con el código del dueño)
   upcomingAppointments?: { id: string; startsAt: string; reason: string; clinicName: string; clinicPhone: string; clinicAddress: string }[]
+  // Recetas y certificados que la veterinaria compartió con la familia
+  clinicDocuments?: { id: string; kind: DocumentKind; number: number; date: string; verifyCode: string; clinicName: string }[]
   lostSince?: string | null
   lostMessage?: string | null
 }
@@ -765,6 +769,24 @@ export function PetProfile() {
         {/* TAB 3: ESTUDIOS Y ARCHIVOS */}
         {activeTab === 'files' && (
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            {pet.clinicDocuments && pet.clinicDocuments.length > 0 && (
+              <section aria-labelledby="vet-docs" className="mb-8">
+                <h2 id="vet-docs" className="font-brand text-xl font-bold text-gray-900 dark:text-white mb-3">Recetas y certificados de tu veterinaria</h2>
+                <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-200 bg-white dark:divide-zinc-800 dark:border-zinc-800 dark:bg-zinc-900">
+                  {pet.clinicDocuments.map((d) => (
+                    <li key={d.id}>
+                      <a href={`/documento/${d.verifyCode}`} target="_blank" rel="noopener" className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-zinc-800/60">
+                        <span className="min-w-0 text-sm">
+                          <span className="block font-semibold text-gray-900 dark:text-white">{DOC_KIND_LABEL[d.kind]} N° {d.number}</span>
+                          <span className="block text-gray-600 dark:text-gray-400">{formatDay(d.date)} · {d.clinicName}</span>
+                        </span>
+                        <span className="flex-shrink-0 text-sm font-semibold text-emerald-700 dark:text-emerald-400">Ver y descargar</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <div className="flex justify-between items-center mb-6">
               <h2 className="font-brand text-xl font-bold text-gray-900 dark:text-white">Estudios y archivos</h2>
               {(pet.canAttach ?? limits.attachments) ? (

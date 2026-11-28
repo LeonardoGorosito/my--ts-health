@@ -178,6 +178,9 @@ const sections: LegalSection[] = [
             <strong>Criterio profesional:</strong> PetHealth es una herramienta de registro. Los diagnósticos, tratamientos e indicaciones son responsabilidad exclusiva del profesional que los carga.
           </li>
           <li>
+            <strong>Recetas y certificados:</strong> solo puede firmarlos un veterinario con la matrícula aprobada, con su propia cuenta. La firma (imagen) que sube es personal: no debe usarla otra persona. Quien firma es responsable del contenido y de que el documento cumpla las normas de su colegio y de la autoridad sanitaria; PetHealth solo permite verificar que fue emitido en la plataforma y si fue anulado.
+          </li>
+          <li>
             <strong>Plan:</strong> las veterinarias tienen una prueba gratis de {TRIAL_DAYS} días. Antes de que empiece a cobrarse un plan para veterinarias, vamos a publicar el precio y avisar con anticipación.
           </li>
         </ul>
