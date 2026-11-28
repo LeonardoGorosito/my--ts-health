@@ -40,10 +40,11 @@ type TagPet = {
 }
 type Scan = { id: string; createdAt: string; wasLost: boolean; lat: number | null; lng: number | null; accuracy: number | null; locatedAt: string | null; finderName: string | null; finderPhone: string | null; message: string | null; readAt: string | null }
 type Tab = 'diseno' | 'pagina' | 'escaneos'
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'diseno', label: 'Diseño de la placa' },
-  { id: 'pagina', label: 'Qué ve quien la escanea' },
-  { id: 'escaneos', label: 'Escaneos' },
+// short: nombre en el celular, para que las tres pestañas entren sin deslizar
+const TABS: { id: Tab; label: string; short: string }[] = [
+  { id: 'diseno', label: 'Diseño de la placa', short: 'Diseño' },
+  { id: 'pagina', label: 'Qué ve quien la escanea', short: 'Qué muestra' },
+  { id: 'escaneos', label: 'Escaneos', short: 'Escaneos' },
 ]
 
 export function PetQrPage() {
@@ -109,7 +110,7 @@ export function PetQrPage() {
             onClick={() => select({ tab: t.id })}
             className={`whitespace-nowrap border-b-2 px-3 pb-3 pt-1 text-sm font-semibold ${tab === t.id ? 'border-emerald-600 text-emerald-700 dark:text-emerald-400' : 'border-transparent text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200'}`}
           >
-            {t.label}
+            <span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span>
             {t.id === 'escaneos' && unreadFor(pet.id) > 0 && <span className="ml-1.5 rounded-full bg-amber-400 px-1.5 text-[11px] font-bold text-amber-950">{unreadFor(pet.id)}</span>}
           </button>
         ))}
@@ -183,9 +184,9 @@ function DesignTab({ pet, pets, ownerPhone }: { pet: TagPet; pets: TagPet[]; own
     `rounded-xl px-3 py-2 text-sm font-semibold ring-1 transition-colors ${active ? 'bg-emerald-50 text-emerald-800 ring-emerald-500 dark:bg-emerald-900/30 dark:text-emerald-200' : 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50 dark:bg-zinc-900 dark:text-gray-300 dark:ring-zinc-700 dark:hover:bg-zinc-800'}`
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] print:block">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] print:block">
       {/* Vista previa */}
-      <section className={`${card} flex flex-col items-center gap-5 print:hidden`} aria-labelledby="preview-title">
+      <section className={`${card} flex min-w-0 flex-col items-center gap-5 print:hidden`} aria-labelledby="preview-title">
         <h2 id="preview-title" className="self-start font-semibold text-gray-900 dark:text-white">Vista previa</h2>
         <div className="flex flex-wrap items-center justify-center gap-6 rounded-2xl bg-gray-100 p-6 dark:bg-zinc-800">
           <figure className="flex flex-col items-center gap-2">
@@ -213,7 +214,7 @@ function DesignTab({ pet, pets, ownerPhone }: { pet: TagPet; pets: TagPet[]; own
             <Printer size={16} aria-hidden="true" /> Imprimir todas ({pets.length})
           </button>
         </div>
-        <fieldset className="w-full">
+        <fieldset className="w-full min-w-0">
           <legend className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">Descargar para grabar o mandar a imprenta</legend>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => frontRef.current && downloadSvg(frontRef.current, file('frente', 'svg'))} className={secondaryButton}><Download size={16} aria-hidden="true" /> Frente SVG</button>
@@ -230,9 +231,9 @@ function DesignTab({ pet, pets, ownerPhone }: { pet: TagPet; pets: TagPet[]; own
       </section>
 
       {/* Controles */}
-      <section className={`${card} space-y-6 print:hidden`} aria-labelledby="design-title">
+      <section className={`${card} min-w-0 space-y-6 print:hidden`} aria-labelledby="design-title">
         <h2 id="design-title" className="font-semibold text-gray-900 dark:text-white">Diseño{!owner && <span className="ml-2 text-sm font-normal text-gray-600 dark:text-gray-400">(lo cambia el dueño)</span>}</h2>
-        <fieldset disabled={!owner} className="space-y-6 disabled:opacity-60">
+        <fieldset disabled={!owner} className="min-w-0 space-y-6 disabled:opacity-60">
           <div>
             <p id="shape-label" className="mb-2 text-sm font-semibold text-gray-800 dark:text-gray-200">Forma</p>
             <div role="radiogroup" aria-labelledby="shape-label" className="grid grid-cols-3 gap-2">
@@ -270,7 +271,7 @@ function DesignTab({ pet, pets, ownerPhone }: { pet: TagPet; pets: TagPet[]; own
                 )
               })}
             </div>
-            <div className="mt-3 grid grid-cols-3 gap-3">
+            <div className="mt-3 grid grid-cols-1 gap-2 min-[480px]:grid-cols-3 min-[480px]:gap-3">
               {([['fg', 'QR y texto'], ['bg', 'Fondo'], ['accent', 'Borde']] as const).map(([k, label]) => (
                 <label key={k} className="flex items-center gap-2 rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-800 ring-1 ring-gray-200 dark:bg-black/20 dark:text-gray-200 dark:ring-zinc-700">
                   <input type="color" value={style[k]} onChange={(e) => set({ [k]: e.target.value } as Partial<TagStyle>)} className="h-7 w-7 flex-shrink-0 cursor-pointer rounded border-0 bg-transparent p-0" />
@@ -374,7 +375,7 @@ function PageSettingsTab({ pet, profile }: { pet: TagPet; profile: { phone: stri
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-2">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <section className={`${card} space-y-3`} aria-labelledby="contact-title">
         <h2 id="contact-title" className="font-semibold text-gray-900 dark:text-white">Tus datos de contacto</h2>
         {toggle('showPhonePublicly', 'Mostrar mi teléfono', profile.phone ? <>{profile.phone}. En modo perdida se muestra siempre.</> : <>No cargaste tu teléfono: agregalo en <Link to="/perfil" className="underline">tu perfil</Link>.</>, !profile.phone)}
