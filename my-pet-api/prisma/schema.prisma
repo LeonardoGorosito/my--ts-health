@@ -280,16 +280,17 @@ model Clinic {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  members      ClinicMember[]
-  invites      ClinicInvite[]
-  clients      ClinicClient[]
-  patients     ClinicPatient[]
-  records      ClinicalRecord[]
-  preventives  ClinicPreventive[]
-  attachments  ClinicAttachment[]
-  appointments Appointment[]
-  documents    ClinicDocument[]
-  medications  ClinicMedication[]
+  members          ClinicMember[]
+  invites          ClinicInvite[]
+  clients          ClinicClient[]
+  patients         ClinicPatient[]
+  records          ClinicalRecord[]
+  preventives      ClinicPreventive[]
+  attachments      ClinicAttachment[]
+  appointments     Appointment[]
+  documents        ClinicDocument[]
+  medications      ClinicMedication[]
+  hospitalizations Hospitalization[]
 }
 
 model ClinicMember {
@@ -308,11 +309,12 @@ model ClinicMember {
   signatureId       String? // firma (imagen privada en Cloudinary) para recetas y certificados
   createdAt         DateTime       @default(now())
 
-  clinic       Clinic           @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  records      ClinicalRecord[]
-  appointments Appointment[]
-  documents    ClinicDocument[]
+  clinic           Clinic            @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  records          ClinicalRecord[]
+  appointments     Appointment[]
+  documents        ClinicDocument[]
+  hospitalizations Hospitalization[]
 
   @@unique([clinicId, userId])
   @@index([userId])
@@ -373,14 +375,15 @@ model ClinicPatient {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  clinic       Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
-  pet          Pet?               @relation(fields: [petId], references: [id], onDelete: SetNull)
-  client       ClinicClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  records      ClinicalRecord[]
-  preventives  ClinicPreventive[]
-  attachments  ClinicAttachment[]
-  appointments Appointment[]
-  documents    ClinicDocument[]
+  clinic           Clinic             @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  pet              Pet?               @relation(fields: [petId], references: [id], onDelete: SetNull)
+  client           ClinicClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  records          ClinicalRecord[]
+  preventives      ClinicPreventive[]
+  attachments      ClinicAttachment[]
+  appointments     Appointment[]
+  documents        ClinicDocument[]
+  hospitalizations Hospitalization[]
 
   @@index([clinicId, name])
   @@index([clientId])
@@ -546,4 +549,135 @@ model ClinicMedication {
   clinic       Clinic   @relation(fields: [clinicId], references: [id], onDelete: Cascade)
 
   @@unique([clinicId, name, presentation])
+}
+
+// ==========================================================
+// INTERNACIONES (etapa 3) — ver src/routes/clinic-hospital.ts
+// La planilla del día se arma con las indicaciones (HospOrder): cada horario que toca
+// es un "slot" calculado; HospAdministration registra si se dio o se omitió.
+// ==========================================================
+enum HospitalizationStatus {
+  ACTIVE
+  DISCHARGED
+}
+
+enum DischargeType {
+  MEDICAL // alta médica
+  VOLUNTARY // alta voluntaria (la pide la familia)
+  TRANSFER // derivación
+  DECEASED // fallecimiento
+}
+
+enum AdministrationStatus {
+  GIVEN
+  SKIPPED
+}
+
+model Hospitalization {
+  id                String                @id @default(cuid())
+  clinicId          String
+  patientId         String
+  vetId             String? // veterinario responsable
+  admittedAt        DateTime
+  reason            String
+  diagnosis         String?
+  location          String? // jaula o box
+  admissionWeightKg Float?
+  vitalsEveryHours  Int? // cada cuántas horas tomar controles (null = a criterio)
+  status            HospitalizationStatus @default(ACTIVE)
+  dischargedAt      DateTime?
+  dischargeType     DischargeType?
+  dischargeSummary  String? // epicrisis
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  clinic          Clinic               @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  patient         ClinicPatient        @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  vet             ClinicMember?        @relation(fields: [vetId], references: [id], onDelete: SetNull)
+  orders          HospOrder[]
+  administrations HospAdministration[]
+  vitals          HospVitals[]
+  notes           HospNote[]
+
+  @@index([clinicId, status])
+  @@index([patientId])
+}
+
+// Indicación de la hoja de tratamiento
+model HospOrder {
+  id                String    @id @default(cuid())
+  hospitalizationId String
+  drug              String
+  presentation      String    @default("")
+  dose              String    @default("")
+  route             String // VO, SC, IM, IV, TOP, OTRA
+  frequencyHours    Int? // cada N horas desde startsAt
+  times             String? // horarios fijos "08:00,20:00" (en vez de frecuencia)
+  rateMlH           Float? // fluidoterapia: velocidad (sin frecuencia = goteo continuo)
+  startsAt          DateTime
+  endsAt            DateTime?
+  stoppedAt         DateTime? // suspendida antes de tiempo
+  instructions      String?
+  createdBy         String // nombre de quien la indicó
+  createdAt         DateTime  @default(now())
+
+  hospitalization Hospitalization      @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
+  administrations HospAdministration[]
+
+  @@index([hospitalizationId])
+}
+
+model HospAdministration {
+  id                String               @id @default(cuid())
+  hospitalizationId String
+  orderId           String
+  scheduledAt       DateTime // horario de la planilla al que corresponde
+  status            AdministrationStatus
+  doneAt            DateTime             @default(now())
+  byName            String
+  byMemberId        String?
+  note              String?
+
+  hospitalization Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
+  order           HospOrder       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, scheduledAt])
+  @@index([hospitalizationId, scheduledAt])
+}
+
+model HospVitals {
+  id                String   @id @default(cuid())
+  hospitalizationId String
+  takenAt           DateTime
+  temperatureC      Float?
+  heartRate         Int?
+  respiratoryRate   Int?
+  mucous            String?
+  capillaryRefill   String?
+  painScore         Int? // 0 a 4
+  appetite          String?
+  urine             String?
+  feces             String?
+  weightKg          Float?
+  notes             String?
+  byName            String
+  byMemberId        String?
+
+  hospitalization Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalizationId, takenAt])
+}
+
+// Evolución (notas del veterinario)
+model HospNote {
+  id                String   @id @default(cuid())
+  hospitalizationId String
+  at                DateTime @default(now())
+  text              String
+  authorName        String
+  authorId          String?
+
+  hospitalization Hospitalization @relation(fields: [hospitalizationId], references: [id], onDelete: Cascade)
+
+  @@index([hospitalizationId, at])
 }

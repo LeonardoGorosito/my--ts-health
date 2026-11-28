@@ -3,7 +3,7 @@ import type React from 'react'
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, CalendarPlus, FileText, Pencil, Plus, Stethoscope, Trash2, Upload } from 'lucide-react'
+import { AlertTriangle, BedDouble, CalendarPlus, FileText, Pencil, Plus, Stethoscope, Trash2, Upload } from 'lucide-react'
 import { api } from '../../lib/axios'
 import { RECORD_TYPE_LABEL, ageFrom, apiMessage, canClinical, canDelete, fullName } from '../../lib/clinic'
 import type { Appointment, ClinicalRecord, PatientDetail, Preventive } from '../../lib/clinic'
@@ -15,6 +15,9 @@ import { PatientFormModal, PreventiveFormModal } from '../../components/clinic/f
 import { FamilyRecord } from '../../components/clinic/FamilyRecord'
 import { DocumentsTab } from '../../components/clinic/DocumentsTab'
 import { AppointmentFormModal } from '../../components/clinic/appointments'
+import { AdmitModal } from '../../components/clinic/hospital-forms'
+import { DISCHARGE_LABEL, hospitalDay } from '../../lib/hospital'
+import type { DischargeType } from '../../lib/hospital'
 import { card, dangerLink, primaryButton, secondaryButton } from '../../components/clinic/ui'
 import type { ClinicOutlet } from './ClinicShell'
 
@@ -42,6 +45,12 @@ export function ClinicPatient() {
   })
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
   const [booking, setBooking] = useState(false)
+  const [admitting, setAdmitting] = useState(false)
+  const hosps = useQuery<{ id: string; status: 'ACTIVE' | 'DISCHARGED'; admittedAt: string; dischargedAt: string | null; dischargeType: DischargeType | null; reason: string; location: string | null }[]>({
+    queryKey: ['clinic', clinicId, 'patient-hosps', patientId],
+    queryFn: async () => (await api.get(`/clinics/${clinicId}/patients/${patientId}/hospitalizations`)).data,
+  })
+  const activeHosp = hosps.data?.find((x) => x.status === 'ACTIVE')
   const appts = useQuery<Appointment[]>({
     queryKey: ['clinic', clinicId, 'patient-appointments', patientId],
     queryFn: async () => (await api.get(`/clinics/${clinicId}/patients/${patientId}/appointments`)).data,
@@ -117,6 +126,9 @@ export function ClinicPatient() {
           {!p.deceasedAt && (
             <button type="button" onClick={() => setBooking(true)} className={secondaryButton}><CalendarPlus size={16} aria-hidden="true" /> Dar turno</button>
           )}
+          {clinical && !p.deceasedAt && !activeHosp && (
+            <button type="button" onClick={() => setAdmitting(true)} className={secondaryButton}><BedDouble size={16} aria-hidden="true" /> Internar</button>
+          )}
           <button type="button" onClick={() => setEditing(true)} className={secondaryButton}><Pencil size={16} aria-hidden="true" /> Editar datos</button>
         </div>
       </section>
@@ -126,6 +138,27 @@ export function ClinicPatient() {
           <AlertTriangle size={20} aria-hidden="true" className="mt-0.5 flex-shrink-0 text-amber-700 dark:text-amber-300" />
           <p className="whitespace-pre-line"><strong>Alertas:</strong> {p.alerts}</p>
         </div>
+      )}
+
+      {activeHosp && (
+        <Link to={`/clinica/internacion/${activeHosp.id}`} className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3 text-amber-950 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">
+          <BedDouble size={20} aria-hidden="true" className="flex-shrink-0" />
+          <span className="flex-1 text-sm"><strong>Internado · día {hospitalDay(activeHosp.admittedAt)}</strong> · {activeHosp.reason}{activeHosp.location ? ` · ${activeHosp.location}` : ''}</span>
+          <span className="text-sm font-semibold underline">Ver planilla</span>
+        </Link>
+      )}
+      {hosps.data && hosps.data.some((x) => x.status === 'DISCHARGED') && (
+        <p className="text-sm text-gray-600 dark:text-gray-400">
+          Internaciones anteriores:{' '}
+          {hosps.data.filter((x) => x.status === 'DISCHARGED').map((x, i) => (
+            <span key={x.id}>
+              {i > 0 && ' · '}
+              <Link to={`/clinica/internacion/${x.id}`} className="font-semibold text-gray-800 hover:underline dark:text-gray-200">
+                {new Date(x.admittedAt).toLocaleDateString('es-AR')} ({x.reason}{x.dischargeType ? `, ${DISCHARGE_LABEL[x.dischargeType].toLowerCase()}` : ''})
+              </Link>
+            </span>
+          ))}
+        </p>
       )}
 
       {upcoming.length > 0 && (
@@ -196,6 +229,16 @@ export function ClinicPatient() {
         </div>
       )}
 
+      {admitting && (
+        <AdmitModal
+          clinicId={clinicId}
+          patientId={p.id}
+          patientName={p.name}
+          currentWeight={p.weightKg}
+          onClose={() => setAdmitting(false)}
+          onSaved={(hid) => { setAdmitting(false); queryClient.invalidateQueries({ queryKey: ['clinic', clinicId] }); navigate(`/clinica/internacion/${hid}`) }}
+        />
+      )}
       {booking && (
         <AppointmentFormModal
           clinicId={clinicId}

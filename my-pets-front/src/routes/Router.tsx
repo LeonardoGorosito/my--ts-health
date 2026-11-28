@@ -37,6 +37,8 @@ import { ClinicTeam, ClinicInviteAccept } from '../pages/clinic/ClinicTeam'
 import { ClinicSettings } from '../pages/clinic/ClinicSettings'
 import { ClinicAgenda } from '../pages/clinic/ClinicAgenda'
 import { ClinicDocumentForm } from '../pages/clinic/ClinicDocumentForm'
+import { ClinicHospital } from '../pages/clinic/ClinicHospital'
+import { HospitalizationPage } from '../pages/clinic/HospitalizationPage'
 import { DocumentPage } from '../pages/public/DocumentPage'
 import { AdminPlans } from '../pages/AdminPlans'
 
@@ -128,6 +130,8 @@ export function AppRouter() {
         <Route path="/clinica" element={<ProtectedRoute><ClinicShell /></ProtectedRoute>}>
           <Route index element={<ClinicHome />} />
           <Route path="agenda" element={<ClinicAgenda />} />
+          <Route path="internacion" element={<ClinicHospital />} />
+          <Route path="internacion/:id" element={<HospitalizationPage />} />
           <Route path="clientes" element={<ClinicClients />} />
           <Route path="clientes/:clientId" element={<ClinicClientDetail />} />
           <Route path="pacientes/:patientId" element={<ClinicPatient />} />
