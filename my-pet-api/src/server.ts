@@ -28,6 +28,7 @@ import { requireClinicActive } from './lib/clinic-plan.js'
 import clinicImportRoutes from './routes/clinic-import.js'
 import clinicConsentRoutes from './routes/clinic-consents.js'
 import tagRoutes from './routes/tag.js'
+import pushRoutes from './routes/push.js'
 
 // trustProxy: en Vercel la IP real del cliente viene en X-Forwarded-For (necesario para el rate limit)
 const app = Fastify({ logger: true, trustProxy: true })
@@ -86,6 +87,7 @@ await app.register(health)
 await app.register(auth, { prefix: '/auth' })
 app.register(petRoutes, { prefix: '/pets' })
 app.register(tagRoutes, { prefix: '/pets' }) // placa QR: página pública, escaneos y avisos
+app.register(pushRoutes, { prefix: '/push' }) // notificaciones al celular
 
 // 5. AQUÍ REGISTRAMOS LA RUTA DE UPLOAD
 // Esto habilita el endpoint: POST http://localhost:3000/upload

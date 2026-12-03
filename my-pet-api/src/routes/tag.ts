@@ -5,6 +5,7 @@ import { prisma } from '../db.js'
 import { authenticate } from '../hooks/authenticate.js'
 import { accessibleBy, guardPet, petAccess } from '../lib/access.js'
 import { MAIL_FROM, isDev, resend } from '../lib/mailer.js'
+import { sendPush } from '../lib/push.js'
 
 // ==========================================================
 // PLACA QR (/pets/...)
@@ -66,6 +67,15 @@ async function emailOwner(petId: string, kind: 'scan' | 'location' | 'message', 
   } catch {
     return false
   }
+}
+
+// Notificación al celular para toda la familia de la mascota (dueño y con quienes la comparte)
+async function pushFamily(petId: string, kind: 'scan' | 'location' | 'message', scan: { wasLost: boolean; message: string | null }) {
+  const pet = await prisma.pet.findUnique({ where: { id: petId }, select: { name: true, ownerId: true, members: { select: { userId: true } } } })
+  if (!pet) return
+  const title = kind === 'location' ? `📍 Compartieron dónde está ${pet.name}` : kind === 'message' ? `✉️ Mensaje sobre ${pet.name}` : scan.wasLost ? `🚨 Escanearon la placa de ${pet.name}` : `Escanearon la placa de ${pet.name}`
+  const body = kind === 'location' ? 'Tocá para ver la ubicación en el mapa.' : kind === 'message' ? (scan.message ?? '').slice(0, 140) : 'Alguien abrió su página. Si te deja ubicación o un mensaje, te avisamos.'
+  await sendPush([pet.ownerId, ...pet.members.map((m) => m.userId)], 'scans', { title, body, url: `/app/qr?pet=${petId}&tab=escaneos`, tag: `scan-${petId}` })
 }
 
 const tagStyleSchema = z.object({
@@ -145,7 +155,9 @@ export default async function tagRoutes(app: FastifyInstance) {
     const windowMs = pet.isLost ? 10 * MIN : 60 * MIN
     if (pet.isLost || pet.scanAlerts) {
       const recent = await prisma.tagScan.findFirst({ where: { petId: id, emailedAt: { gte: new Date(Date.now() - windowMs) } }, select: { id: true } })
-      if (!recent && (await emailOwner(id, 'scan', scan))) {
+      if (!recent) {
+        await Promise.all([emailOwner(id, 'scan', scan), pushFamily(id, 'scan', scan)])
+        // emailedAt marca "ya avisamos" (mail o notificación) para el límite de frecuencia
         await prisma.tagScan.update({ where: { id: scan.id }, data: { emailedAt: new Date() } })
       }
     }
@@ -169,7 +181,7 @@ export default async function tagRoutes(app: FastifyInstance) {
       data: { lat: parsed.data.lat, lng: parsed.data.lng, accuracy: parsed.data.accuracy ?? null, locatedAt: new Date(), readAt: null },
     })
     // Una actualización de la misma persona en menos de 5 minutos no manda otro mail
-    if (first || Date.now() - (scan.locatedAt?.getTime() ?? 0) > 5 * MIN) await emailOwner(id, 'location', updated)
+    if (first || Date.now() - (scan.locatedAt?.getTime() ?? 0) > 5 * MIN) await Promise.all([emailOwner(id, 'location', updated), pushFamily(id, 'location', updated)])
     return { message: 'Ubicación enviada' }
   })
 
@@ -186,7 +198,7 @@ export default async function tagRoutes(app: FastifyInstance) {
     if (Date.now() - scan.createdAt.getTime() > 6 * 60 * MIN) return reply.status(410).send({ message: 'Volvé a escanear la placa para mandar el mensaje' })
     if (scan.messagedAt && Date.now() - scan.messagedAt.getTime() < MIN) return reply.status(429).send({ message: 'Esperá un minuto para mandar otro mensaje' })
     const updated = await prisma.tagScan.update({ where: { id: scan.id }, data: { ...parsed.data, messagedAt: new Date(), readAt: null } })
-    await emailOwner(id, 'message', updated)
+    await Promise.all([emailOwner(id, 'message', updated), pushFamily(id, 'message', updated)])
     return { message: 'Mensaje enviado' }
   })
 

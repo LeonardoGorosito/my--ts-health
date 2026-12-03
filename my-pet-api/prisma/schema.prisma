@@ -8,16 +8,22 @@ datasource db {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String?
-  name         String
-  lastname     String
-  role         Role     @default(USER)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  phone        String?
-  address      String?
+  id                String             @id @default(cuid())
+  // --- NOTIFICACIONES AL CELULAR (src/lib/push.ts): qué tipos quiere recibir ---
+  pushScans         Boolean            @default(true)
+  pushReminders     Boolean            @default(true) // vacunas y desparasitaciones
+  pushDoses         Boolean            @default(true) // tomas de tratamientos
+  pushAppointments  Boolean            @default(true) // turnos en veterinarias
+  pushSubscriptions PushSubscription[]
+  email             String             @unique
+  passwordHash      String?
+  name              String
+  lastname          String
+  role              Role               @default(USER)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  phone             String?
+  address           String?
 
   // --- CONTACTOS DE EMERGENCIA (pantalla Mi Perfil) ---
   vetName        String?
@@ -177,19 +183,24 @@ model Attachment {
 
 // Medicación y tratamientos. endDate null = tratamiento continuo (crónico)
 model Treatment {
-  id               String    @id @default(cuid())
-  name             String // medicamento
-  dose             String? // ej: "1/2 comprimido", "5 ml"
-  frequencyHours   Int // cada cuántas horas: 6, 8, 12, 24, 48, 168...
-  startDate        DateTime
-  endDate          DateTime?
-  notes            String?
+  id                 String    @id @default(cuid())
+  name               String // medicamento
+  dose               String? // ej: "1/2 comprimido", "5 ml"
+  frequencyHours     Int // cada cuántas horas: 6, 8, 12, 24, 48, 168...
+  startDate          DateTime
+  // Aviso de cada toma: hora local de la primera ("HH:MM") y el getTimezoneOffset() de quien la cargó.
+  // Sin hora no hay aviso de tomas (ver /cron/doses).
+  firstDoseTime      String?
+  doseTzOffset       Int?
+  lastDoseNotifiedAt DateTime?
+  endDate            DateTime?
+  notes              String?
   // Recetado por una veterinaria (paciente vinculado): ver src/routes/clinic-documents.ts
-  clinicDocumentId String?
-  sourceClinic     String?
-  petId            String
-  createdAt        DateTime  @default(now())
-  pet              Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+  clinicDocumentId   String?
+  sourceClinic       String?
+  petId              String
+  createdAt          DateTime  @default(now())
+  pet                Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
 
   @@index([petId])
 }
@@ -502,18 +513,19 @@ enum AppointmentStatus {
 }
 
 model Appointment {
-  id          String            @id @default(cuid())
-  clinicId    String
-  patientId   String
-  vetId       String? // ClinicMember que atiende (null = agenda general)
-  startsAt    DateTime
-  durationMin Int               @default(30)
-  reason      String
-  notes       String?
-  status      AppointmentStatus @default(SCHEDULED)
-  recordId    String? // consulta que se cargó desde el turno
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id              String            @id @default(cuid())
+  clinicId        String
+  patientId       String
+  vetId           String? // ClinicMember que atiende (null = agenda general)
+  startsAt        DateTime
+  ownerRemindedAt DateTime? // aviso al dueño (notificación) el día anterior
+  durationMin     Int               @default(30)
+  reason          String
+  notes           String?
+  status          AppointmentStatus @default(SCHEDULED)
+  recordId        String? // consulta que se cargó desde el turno
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
 
   clinic  Clinic        @relation(fields: [clinicId], references: [id], onDelete: Cascade)
   patient ClinicPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
@@ -990,4 +1002,22 @@ model TagScan {
   pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
 
   @@index([petId, createdAt])
+}
+
+// ==========================================================
+// NOTIFICACIONES AL CELULAR (Web Push): una suscripción por navegador o app instalada
+// ==========================================================
+model PushSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

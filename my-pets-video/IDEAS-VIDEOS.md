@@ -36,6 +36,12 @@ Un video por función, armado a partir de todo lo que se fue sumando a la app (h
 - **Guion:** elegir forma y colores → aparece "Buen contraste" → descargar SVG → plano de la placa grabada con láser colgando del collar.
 - **Qué grabar:** la pestaña Diseño y, si se puede, una placa real grabada.
 
+### 37. PetHealth en tu pantalla de inicio
+- **Qué resuelve:** se instala como una app, sin tiendas, y avisa en el celular: escaneos de la placa, cada toma del tratamiento, vacunas que vencen y el turno de mañana en la veterinaria.
+- **Gancho:** *"20:00. Tu celular vibra: 'Hora de la toma de Toby'."*
+- **Guion:** cargar un tratamiento con la hora de la primera toma → bloquear el celular → llega la notificación → tocarla abre la ficha de Toby.
+- **Qué grabar:** el celular real: instalar desde el navegador, el ícono en la pantalla de inicio y la notificación en la pantalla bloqueada.
+
 ### 2. Modo mascota perdida en un toque
 - **Qué resuelve:** con un toque, la placa pasa a mostrar un aviso rojo de "¡Estoy perdido/a!" con tu mensaje (dónde se perdió, si es asustadiza, si hay recompensa).
 - **Gancho:** *"Un botón que cambia todo cuando más lo necesitás."*

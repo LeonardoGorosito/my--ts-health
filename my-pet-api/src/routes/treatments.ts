@@ -17,6 +17,9 @@ const treatmentSchema = z
     startDate: z.string().min(1, 'Falta la fecha de inicio'),
     endDate: z.string().optional(), // vacío = continuo
     notes: z.string().trim().max(200).optional(),
+    // Hora local de la primera toma, para avisar cada dosis (vacío = sin aviso)
+    firstDoseTime: z.string().regex(/^([01]?\d|2[0-3]):[0-5]\d$/, 'Hora inválida').optional().or(z.literal('')),
+    doseTzOffset: z.number().int().min(-840).max(840).optional(),
     petId: z.string(),
   })
   .refine((d) => !d.endDate || new Date(d.endDate) >= new Date(d.startDate), {
@@ -31,6 +34,8 @@ const toData = (d: z.infer<typeof treatmentSchema>) => ({
   startDate: new Date(d.startDate),
   endDate: d.endDate ? new Date(d.endDate) : null,
   notes: d.notes || null,
+  firstDoseTime: d.firstDoseTime || null,
+  doseTzOffset: d.firstDoseTime ? d.doseTzOffset ?? 180 : null,
 })
 
 export default async function treatmentRoutes(app: FastifyInstance) {

@@ -15,6 +15,7 @@ export type Treatment = {
   startDate: string
   endDate?: string | null // null = continuo
   notes?: string | null
+  firstDoseTime?: string | null // "HH:MM": si está, avisamos cada toma por notificación
 }
 
 export const FREQUENCY_OPTIONS = [

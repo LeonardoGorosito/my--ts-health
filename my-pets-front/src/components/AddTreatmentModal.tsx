@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -21,6 +22,7 @@ const schema = z
     continuous: z.boolean(),
     endDate: z.string().optional(),
     notes: z.string().max(200, 'Máximo 200 caracteres').optional(),
+    firstDoseTime: z.string().optional(), // vacío = sin aviso de tomas
   })
   .superRefine((d, ctx) => {
     if (d.frequency === 'custom') {
@@ -36,7 +38,7 @@ const schema = z
 type FormData = z.infer<typeof schema>
 
 const empty = (): FormData => ({
-  name: '', dose: '', frequency: '24', customHours: '', startDate: todayInput(), continuous: false, endDate: '', notes: '',
+  name: '', dose: '', frequency: '24', customHours: '', startDate: todayInput(), continuous: false, endDate: '', notes: '', firstDoseTime: '',
 })
 
 const fromRecord = (t: Treatment): FormData => {
@@ -50,6 +52,7 @@ const fromRecord = (t: Treatment): FormData => {
     continuous: !t.endDate,
     endDate: t.endDate ? t.endDate.slice(0, 10) : '',
     notes: t.notes ?? '',
+    firstDoseTime: t.firstDoseTime ?? '',
   }
 }
 
@@ -90,6 +93,9 @@ export function AddTreatmentModal({ isOpen, onClose, onSuccess, petId, record }:
       startDate: d.startDate,
       endDate: d.continuous ? undefined : d.endDate,
       notes: d.notes?.trim() || undefined,
+      // Hora local + huso del navegador: el API calcula cada toma (my-pet-api/src/lib/doses.ts)
+      firstDoseTime: d.firstDoseTime || '',
+      doseTzOffset: new Date().getTimezoneOffset(),
     }
     try {
       if (isEdit && record) {
@@ -162,6 +168,14 @@ export function AddTreatmentModal({ isOpen, onClose, onSuccess, petId, record }:
               <Input id="t-end" type="date" disabled={continuous} aria-invalid={!!errors.endDate} {...register('endDate')} />
               {errors.endDate && !continuous && <p role="alert" className={errorClass}>{errors.endDate.message}</p>}
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="t-time" className={labelClass}>Hora de la primera toma (opcional)</label>
+            <Input id="t-time" type="time" aria-describedby="t-time-help" {...register('firstDoseTime')} />
+            <p id="t-time-help" className="mt-1 text-xs text-gray-600 dark:text-gray-400">
+              Si la cargás, te mandamos una notificación en cada toma. Activalas en <Link to="/configuracion" className="font-semibold underline">Configuración</Link>.
+            </p>
           </div>
 
           <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-200">

@@ -49,6 +49,7 @@ const sections: LegalSection[] = [
         <li>Mostrar la placa pública de cada mascota a quien escanee su código QR (ver el punto siguiente).</li>
         <li>Mostrar la información de una mascota a las personas con las que vos decidas compartirla (ver “Compartir una mascota”).</li>
         <li>Enviarte emails necesarios para el servicio: códigos de verificación y recuperación de contraseña y, si los tenés activados, recordatorios de vencimientos.</li>
+        <li>Si las activás en un dispositivo, mandarte notificaciones (escaneos de la placa, tomas de tratamientos, vencimientos y turnos). Para eso guardamos la dirección de notificaciones que nos da tu navegador y el tipo de navegador. Podés desactivarlas cuando quieras desde Configuración, y al cerrar sesión ese dispositivo deja de recibirlas.</li>
         <li>Gestionar tu prueba gratis y tu plan.</li>
         <li>Proteger el servicio: prevenir accesos no autorizados, fraudes y abusos.</li>
       </ul>
@@ -130,6 +131,7 @@ const sections: LegalSection[] = [
           <li><strong>Neon:</strong> base de datos.</li>
           <li><strong>Cloudinary:</strong> almacenamiento de fotos, archivos adjuntos y carnets de matrícula.</li>
           <li><strong>Resend:</strong> envío de emails.</li>
+          <li><strong>El servicio de notificaciones de tu navegador</strong> (Google, Apple o Mozilla, según el que uses): entrega las notificaciones que activás. Reciben el texto de cada aviso, cifrado de extremo a extremo.</li>
         </ul>
         <p>
           Estos proveedores pueden almacenar los datos en servidores fuera de la Argentina, principalmente en los Estados Unidos. Al aceptar esta política, prestás tu consentimiento para esa transferencia internacional, que se hace con proveedores que aplican medidas de seguridad adecuadas.

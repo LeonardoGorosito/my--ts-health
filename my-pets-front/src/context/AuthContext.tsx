@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { disablePush } from '../lib/pwa'
 import { api } from '../lib/axios'
 import type { Tier } from '../lib/plans'
 
@@ -99,6 +100,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = () => {
+    // Este dispositivo deja de recibir las notificaciones de esta cuenta
+    void disablePush().catch(() => {})
     localStorage.removeItem('token')
     setUser(null)
   }

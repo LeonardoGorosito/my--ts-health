@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 import { BellRing, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { AppNotificationsCard } from '../components/AppNotificationsCard';
 
 export const Settings = () => {
   const { user, updatePreferences, deleteAccount } = useAuth();
@@ -83,6 +84,8 @@ export const Settings = () => {
           </button>
         </div>
       </div>
+
+      <AppNotificationsCard />
 
       {/* ZONA DE PELIGRO */}
       <section aria-labelledby="delete-account-title" className="rounded-2xl border border-red-200 bg-white p-6 dark:border-red-900/50 dark:bg-zinc-900">
