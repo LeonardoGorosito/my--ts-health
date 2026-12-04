@@ -11,6 +11,7 @@ import { DEFAULT_TAG_STYLE, PRESETS, SHAPE_LABEL, SIZE_LABEL, downloadPng, downl
 import type { TagShape, TagSize, TagStyle } from '../../lib/tag'
 import { TagSvg } from '../../components/tag/TagSvg'
 import { Loader } from '../../components/Loader'
+import { EnablePushPrompt } from '../../components/EnablePushPrompt'
 import { Field, card, inputClass, primaryButton, secondaryButton } from '../../components/clinic/ui'
 
 // ==========================================================
@@ -97,6 +98,8 @@ export function PetQrPage() {
           ))}
         </div>
       )}
+
+      <div className="print:hidden"><EnablePushPrompt where="qr" petName={pet.name} /></div>
 
       <div role="tablist" aria-label="Secciones de la placa" className="flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-zinc-800 print:hidden">
         {TABS.map((t) => (

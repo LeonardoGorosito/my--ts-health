@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
@@ -11,6 +10,8 @@ import { FREQUENCY_OPTIONS, todayInput } from '../lib/treatments'
 import type { Treatment } from '../lib/treatments'
 import { Input } from './Input'
 import { Button } from './Button'
+import { EnablePushPrompt } from './EnablePushPrompt'
+import { useSubscription } from '../hooks/useSubscription'
 
 const schema = z
   .object({
@@ -77,6 +78,8 @@ export function AddTreatmentModal({ isOpen, onClose, onSuccess, petId, record }:
     defaultValues: empty(),
   })
   const frequency = watch('frequency')
+  const firstDoseTime = watch('firstDoseTime')
+  const { limits } = useSubscription()
   const continuous = watch('continuous')
 
   useEffect(() => {
@@ -174,8 +177,11 @@ export function AddTreatmentModal({ isOpen, onClose, onSuccess, petId, record }:
             <label htmlFor="t-time" className={labelClass}>Hora de la primera toma (opcional)</label>
             <Input id="t-time" type="time" aria-describedby="t-time-help" {...register('firstDoseTime')} />
             <p id="t-time-help" className="mt-1 text-xs text-gray-600 dark:text-gray-400">
-              Si la cargás, te mandamos una notificación en cada toma. Activalas en <Link to="/configuracion" className="font-semibold underline">Configuración</Link>.
+              {limits.reminders
+                ? <>Si la cargás, te mandamos una notificación en cada toma.</>
+                : <>Los avisos de cada toma están incluidos en el plan Pro.</>}
             </p>
+            {firstDoseTime && limits.reminders && <div className="mt-3"><EnablePushPrompt where="treatment" /></div>}
           </div>
 
           <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-200">

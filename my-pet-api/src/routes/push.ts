@@ -62,7 +62,12 @@ export default async function pushRoutes(app: FastifyInstance) {
   })
 
   app.post('/test', { preHandler: [authenticate], config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) => {
-    const delivered = await sendPush([req.user.sub], 'test', { title: 'PetHealth', body: '¡Listo! Las notificaciones funcionan en este dispositivo.', url: '/configuracion', tag: 'test' })
+    // Con petName es un escaneo de ejemplo: muestra cómo llega el aviso real de la placa
+    const petName = String((req.body as { petName?: unknown } | undefined)?.petName ?? '').trim().slice(0, 40)
+    const payload = petName
+      ? { title: `Así te va a llegar: escanearon la placa de ${petName}`, body: 'Esto es una prueba. Si alguien la escanea de verdad, te avisamos al instante.', url: '/app/qr?tab=escaneos', tag: 'test' }
+      : { title: 'PetHealth', body: '¡Listo! Las notificaciones funcionan en este dispositivo.', url: '/configuracion', tag: 'test' }
+    const delivered = await sendPush([req.user.sub], 'test', payload)
     return { delivered }
   })
 }

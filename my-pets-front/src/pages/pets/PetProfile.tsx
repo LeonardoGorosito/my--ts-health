@@ -33,6 +33,7 @@ import { AddMedicalModal } from '../../components/AddMedicalModal'
 import { AddVaccineModal } from '../../components/AddVaccineModal'
 import { AddDewormingModal } from '../../components/AddDewormingModal'
 import { useSubscription } from '../../hooks/useSubscription'
+import { EnablePushPrompt } from '../../components/EnablePushPrompt'
 import { AddWeightModal } from '../../components/AddWeightModal'
 import type { WeightRecordItem } from '../../components/AddWeightModal'
 import { WeightChart } from '../../components/WeightChart'
@@ -392,6 +393,7 @@ export function PetProfile() {
                 </button>
               </p>
             )}
+            {pet.access === 'CAREGIVER' && <div className="mt-4 max-w-2xl"><EnablePushPrompt where="invite" petName={pet.name} /></div>}
           </div>
           <div className="flex gap-3 mb-2">
              <div className="bg-white dark:bg-zinc-900 px-4 py-2.5 rounded-xl border border-gray-200 dark:border-zinc-800 flex items-center gap-2 shadow-sm dark:shadow-none transition-colors">
