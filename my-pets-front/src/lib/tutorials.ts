@@ -138,7 +138,7 @@ export const TUTORIALS: Tutorial[] = [
 
   // ---------- Refugios ----------
   {
-    id: 'shelter-full', audience: 'shelter', full: true, youtubeId: null,
+    id: 'shelter-full', audience: 'shelter', full: true, youtubeId: 'J4Ti2F4Li6g',
     title: 'Tu refugio en PetHealth (gratis)',
     summary: 'La ficha de cada animal, una página de adopciones y la adopción con un link.',
     steps: [
@@ -150,13 +150,13 @@ export const TUTORIALS: Tutorial[] = [
     link: { to: '/refugios/registro', label: 'Registrar mi refugio' },
   },
   {
-    id: 'shelter-adopcion', audience: 'shelter', youtubeId: null,
+    id: 'shelter-adopcion', audience: 'shelter', youtubeId: 'DOo2pYmjsYE',
     title: 'La ficha viaja con el animal',
     summary: 'De “En adopción” a la app de la nueva familia, con todas sus vacunas.',
     steps: ['Marcá al animal “En adopción” y escribí cómo es.', 'La familia te escribe por WhatsApp desde su página.', 'Tocá “Adopción”, mandá el link y la familia lo acepta con su cuenta.'],
   },
   {
-    id: 'shelter-equipo', audience: 'shelter', youtubeId: null,
+    id: 'shelter-equipo', audience: 'shelter', youtubeId: 'jNaPdtcoyrA',
     title: 'Sumá a tus voluntarios',
     summary: 'Invitalos con un link para que carguen la ficha de los animales.',
     steps: ['En Equipo, tocá “Crear invitación”.', 'Mandale el link al voluntario.', 'Ve y carga fichas; dar en adopción queda para quien administra.'],
