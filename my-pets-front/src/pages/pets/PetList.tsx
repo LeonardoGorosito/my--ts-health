@@ -9,6 +9,7 @@ import { Loader } from '../../components/Loader'
 import { Placo } from '../../components/brand/Placo'
 import { useSubscription } from '../../hooks/useSubscription'
 import { Link } from 'react-router-dom'
+import { TutorialsHint } from '../../components/TutorialsHint'
 
 export function PetsList() {
   const { user } = useAuth()
@@ -79,6 +80,8 @@ export function PetsList() {
             </Link>
           )}
         </header>
+
+        <div className="mb-8"><TutorialsHint para="duenos" /></div>
 
         {/* GRILLA DE MASCOTAS */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

@@ -11,6 +11,7 @@ import { SpeciesIcon } from '../../components/SpeciesIcon'
 import { NewClientModal } from '../../components/clinic/NewClientModal'
 import { card, inputClass, primaryButton } from '../../components/clinic/ui'
 import { TodayPanel } from '../../components/clinic/TodayPanel'
+import { TutorialsHint } from '../../components/TutorialsHint'
 import type { ClinicOutlet } from './ClinicShell'
 
 type Home = {
@@ -42,6 +43,7 @@ export function ClinicHome() {
 
   return (
     <div className="space-y-8">
+      <TutorialsHint para="veterinarias" />
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />

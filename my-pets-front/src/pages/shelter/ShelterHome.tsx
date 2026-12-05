@@ -12,6 +12,7 @@ import { speciesName } from '../../lib/species'
 import { SpeciesIcon } from '../../components/SpeciesIcon'
 import { AddPetModal } from '../../components/AddPetModal'
 import { TransferModal } from '../../components/TransferModal'
+import { TutorialsHint } from '../../components/TutorialsHint'
 import { Loader } from '../../components/Loader'
 import { Field, Modal, card, inputClass, primaryButton, secondaryButton } from '../../components/clinic/ui'
 import { FilePick } from '../clinic/ClinicSignup'
@@ -71,6 +72,8 @@ export function ShelterHome() {
           <strong>No pudimos verificarlo.</strong> {shelter.reviewNote} {m.role === 'OWNER' && <>Subí otra foto de respaldo en <button type="button" onClick={() => setParams({ tab: 'datos' })} className="font-semibold underline">Datos</button>.</>}
         </p>
       )}
+
+      <TutorialsHint para="refugios" />
 
       <div role="tablist" aria-label="Secciones del refugio" className="flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-zinc-800">
         {TABS.map((t) => (
