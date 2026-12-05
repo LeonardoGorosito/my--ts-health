@@ -19,14 +19,14 @@ const clipFor = (id: string, n: number): TutorialLine['clip'] => {
 	return {rec: `tutorials/rec/${id}.webm`, from, to};
 };
 
-const line = (id: string, n: number, text: string): TutorialLine => ({
+export const line = (id: string, n: number, text: string): TutorialLine => ({
 	text,
 	voice: `tutorials/vo/${id}-${n}.mp3`,
 	voiceSec: (durations as Record<string, number>)[`${id}-${n}`] ?? Math.max(1.5, text.length / 15),
 	clip: n === 1 ? undefined : clipFor(id, n),
 });
 
-const reel = (id: string, title: string, texts: string[]): TutorialProps & {id: string} => ({
+export const reel = (id: string, title: string, texts: string[]): TutorialProps & {id: string} => ({
 	id,
 	title,
 	music: 'audio/music-1.mp3',

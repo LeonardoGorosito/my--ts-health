@@ -1,5 +1,5 @@
 // ==========================================================
-// GRABA la app real (producción, cuenta demo) para los reels de dueños.
+// GRABA la app real (producción, cuentas demo) para los reels de dueños y de refugios (reels-shelter.mjs).
 // Uso: node scripts/record-owner.mjs <dir-con-demo.json-y-demo-token.txt> [reel...]
 // Deja public/tutorials/rec/<reel>.webm y public/tutorials/rec/marks.json
 // (segundo en que empieza cada línea del guion; la línea 1 es la placa de título, sin grabación).
@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { shelterReels } from './reels-shelter.mjs'
 
 const [, , secretsDir, ...only] = process.argv
 if (!secretsDir) throw new Error('Falta el directorio con demo.json y demo-token.txt')
@@ -21,6 +22,13 @@ const OUT = path.resolve(import.meta.dirname, '../public/tutorials/rec')
 fs.mkdirSync(OUT, { recursive: true })
 const demo = JSON.parse(fs.readFileSync(path.join(secretsDir, 'demo.json'), 'utf8'))
 const token = fs.readFileSync(path.join(secretsDir, 'demo-token.txt'), 'utf8').trim()
+// Refugio demo (opcional): shelter.json, shelter-token.txt y shelter-animals.txt (nombre=id)
+const shelterFile = path.join(secretsDir, 'shelter.json')
+const shelter = fs.existsSync(shelterFile) ? {
+  ...JSON.parse(fs.readFileSync(shelterFile, 'utf8')),
+  ...Object.fromEntries(fs.readFileSync(path.join(secretsDir, 'shelter-animals.txt'), 'utf8').trim().split('\n').map((l) => l.split('='))),
+  token: fs.readFileSync(path.join(secretsDir, 'shelter-token.txt'), 'utf8').trim(),
+} : null
 const marksFile = path.join(OUT, 'marks.json')
 const allMarks = fs.existsSync(marksFile) ? JSON.parse(fs.readFileSync(marksFile, 'utf8')) : {}
 
@@ -195,6 +203,14 @@ const closeModalIfOpen = async (p, title) => {
   await pause(p, 400)
 }
 
+if (shelter) {
+  const api = async (method, url, body) => {
+    const r = await fetch(`https://my-pet-api.vercel.app/api${url}`, { method, headers: { Authorization: `Bearer ${shelter.token}`, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined })
+    return r.headers.get('content-type')?.includes('json') ? r.json() : null
+  }
+  Object.assign(REELS, shelterReels({ pause, go, tap, scrollTo, closeModalIfOpen, api, ids: shelter }))
+}
+
 // Cuadros irregulares (Chrome manda uno por cambio) -> video a 30 fps constantes
 const FPS = 30
 const FFMPEG = path.join(os.homedir(), '.cache/ms-playwright', fs.readdirSync(path.join(os.homedir(), '.cache/ms-playwright')).find((d) => d.startsWith('ffmpeg')), 'ffmpeg-linux')
@@ -220,7 +236,7 @@ for (const [id, run] of Object.entries(REELS)) {
     locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires',
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
   })
-  await c.addInitScript((t) => { localStorage.setItem('token', t); localStorage.setItem('theme', 'light'); for (const w of ['qr', 'treatment', 'invite']) localStorage.setItem(`push-ahora-no-${w}`, String(Date.now() + 864e5)) }, token)
+  await c.addInitScript((t) => { localStorage.setItem('token', t); localStorage.setItem('theme', 'light'); for (const w of ['qr', 'treatment', 'invite']) localStorage.setItem(`push-ahora-no-${w}`, String(Date.now() + 864e5)) }, id.startsWith('shelter-') ? shelter.token : token)
   await c.addInitScript(tapScript)
   const p = await c.newPage()
   const cdp = await c.newCDPSession(p)

@@ -231,7 +231,7 @@ function TeamTab({ m }: { m: ShelterMembership }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       <section className={card} aria-labelledby="team-title">
         <h2 id="team-title" className="mb-3 font-semibold text-gray-900 dark:text-white">Equipo</h2>
         <ul className="divide-y divide-gray-100 text-sm dark:divide-zinc-800">
