@@ -5,3 +5,7 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# Grabaciones de la app para tutoriales (se regeneran con scripts/record-owner.mjs)
+public/tutorials/rec/*.webm
+public/tutorials/rec/*-error.png

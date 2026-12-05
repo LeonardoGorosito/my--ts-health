@@ -10,7 +10,7 @@ import {FPS, GAP_SEC, OUTRO_SEC, type TutorialProps} from './types';
 // ==========================================================
 
 const GREEN = '#047857';
-const PHONE_W = 660;
+const PHONE_W = 600;
 const PHONE_H = Math.round((PHONE_W * 1688) / 780); // proporción de la grabación (390x844 a 2x)
 
 // Inicio de cada línea en segundos
@@ -94,7 +94,7 @@ export const TutorialVideo: React.FC<TutorialProps> = (props) => {
 			{lines.map((l, i) => (
 				<Sequence key={i} from={Math.round(l.start * fps)} durationInFrames={Math.round(l.dur * fps)} name={l.text}>
 					{l.clip ? (
-						<div style={{position: 'absolute', top: 170, left: (1080 - PHONE_W) / 2, width: PHONE_W, height: PHONE_H, borderRadius: 64, overflow: 'hidden', border: '14px solid #111827', boxShadow: '0 40px 80px rgba(0,0,0,0.35)', backgroundColor: 'white'}}>
+						<div style={{position: 'absolute', top: 175, left: (1080 - PHONE_W) / 2, width: PHONE_W, height: PHONE_H, borderRadius: 64, overflow: 'hidden', border: '14px solid #111827', boxShadow: '0 40px 80px rgba(0,0,0,0.35)', backgroundColor: 'white'}}>
 							<Clip rec={l.clip.rec} from={l.clip.from} to={l.clip.to} dur={l.dur} />
 						</div>
 					) : (

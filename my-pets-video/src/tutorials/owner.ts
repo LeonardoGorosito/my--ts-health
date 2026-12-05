@@ -1,12 +1,30 @@
+import durations from '../../public/tutorials/durations.json';
+import marks from '../../public/tutorials/rec/marks.json';
 import type {TutorialLine, TutorialProps} from './types';
 
 // ==========================================================
 // GUIONES: DUEÑOS (un reel por función + el tutorial completo, que los encadena)
 // La primera línea de cada reel es el gancho (placa de título, sin grabación).
-// voiceSec y clip se completan después de generar la voz y grabar la app.
+// voiceSec sale de public/tutorials/durations.json (voces de ElevenLabs) y cada clip de
+// public/tutorials/rec/marks.json (scripts/record-owner.mjs marca cuándo empieza cada línea).
 // ==========================================================
 
-const line = (id: string, n: number, text: string): TutorialLine => ({text, voice: `tutorials/vo/${id}-${n}.mp3`, voiceSec: Math.max(1.5, text.length / 15)});
+const LAST_CLIP_MAX = 4.5; // la última toma termina antes de que el grabador revierta los cambios
+
+const clipFor = (id: string, n: number): TutorialLine['clip'] => {
+	const m = (marks as Record<string, Record<string, number>>)[id];
+	const from = m?.[n];
+	if (from === undefined) return undefined;
+	const to = m[`${n}e`] ?? m[n + 1] ?? Math.min(m.end, from + LAST_CLIP_MAX);
+	return {rec: `tutorials/rec/${id}.webm`, from, to};
+};
+
+const line = (id: string, n: number, text: string): TutorialLine => ({
+	text,
+	voice: `tutorials/vo/${id}-${n}.mp3`,
+	voiceSec: (durations as Record<string, number>)[`${id}-${n}`] ?? Math.max(1.5, text.length / 15),
+	clip: n === 1 ? undefined : clipFor(id, n),
+});
 
 const reel = (id: string, title: string, texts: string[]): TutorialProps & {id: string} => ({
 	id,
