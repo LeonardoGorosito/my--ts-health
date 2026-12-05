@@ -15,6 +15,7 @@ model User {
   pushDoses         Boolean            @default(true) // tomas de tratamientos
   pushAppointments  Boolean            @default(true) // turnos en veterinarias
   pushSubscriptions PushSubscription[]
+  shelterMembers    ShelterMember[]
   email             String             @unique
   passwordHash      String?
   name              String
@@ -61,46 +62,54 @@ model User {
 }
 
 model Pet {
-  id                  String          @id @default(cuid())
-  name                String
-  species             Species
-  breed               String?
-  gender              String?
-  birthDate           DateTime?
-  isCastrated         Boolean         @default(false)
-  specialNeeds        String?
-  ownerId             String
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-  bannerImageUrl      String?
-  profileImageUrl     String?
-  weight              String?
-  showPhonePublicly   Boolean         @default(false)
-  showAddressPublicly Boolean         @default(false)
+  id                   String          @id @default(cuid())
+  name                 String
+  species              Species
+  breed                String?
+  gender               String?
+  birthDate            DateTime?
+  isCastrated          Boolean         @default(false)
+  specialNeeds         String?
+  ownerId              String
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  bannerImageUrl       String?
+  profileImageUrl      String?
+  weight               String?
+  showPhonePublicly    Boolean         @default(false)
+  showAddressPublicly  Boolean         @default(false)
   // --- PLACA QR: qué ve quien la escanea (ver src/routes/tag.ts) ---
-  showEmailPublicly   Boolean         @default(true)
-  showClinicPublicly  Boolean         @default(false) // veterinaria vinculada (nombre y teléfono)
-  publicMessage       String? // mensaje fijo ("es sordo, no lo persigas")
-  emergencyName       String? // segundo contacto (familiar, vecino)
-  emergencyPhone      String?
-  lostReward          String? // solo se muestra en modo perdida
-  scanAlerts          Boolean         @default(true) // avisar escaneos fuera del modo perdida (en modo perdida, siempre)
-  tagStyle            Json? // diseño de la placa (forma, tamaño, colores, reverso)
-  tagScans            TagScan[]
+  showEmailPublicly    Boolean         @default(true)
+  showClinicPublicly   Boolean         @default(false) // veterinaria vinculada (nombre y teléfono)
+  publicMessage        String? // mensaje fijo ("es sordo, no lo persigas")
+  emergencyName        String? // segundo contacto (familiar, vecino)
+  emergencyPhone       String?
+  lostReward           String? // solo se muestra en modo perdida
+  scanAlerts           Boolean         @default(true) // avisar escaneos fuera del modo perdida (en modo perdida, siempre)
+  tagStyle             Json? // diseño de la placa (forma, tamaño, colores, reverso)
+  tagScans             TagScan[]
+  // --- REFUGIOS (src/routes/shelters.ts): animal a cargo de un refugio ---
+  shelterId            String?
+  shelter              Shelter?        @relation("ShelterAnimals", fields: [shelterId], references: [id], onDelete: SetNull)
+  adoptionStatus       String? // IN_CARE | AVAILABLE | RESERVED (solo mientras está en el refugio)
+  adoptionNotes        String? // texto para la página de adopción (carácter, con quién convive...)
+  adoptedFromShelterId String? // al adoptarse: de qué refugio vino (para su lista de adoptados)
+  adoptedAt            DateTime?
+  transfers            PetTransfer[]
   // --- MODO MASCOTA PERDIDA ---
-  isLost              Boolean         @default(false)
-  lostSince           DateTime?
-  lostMessage         String?
-  attachments         Attachment[]
-  dewormings          Deworming[]
-  weights             WeightRecord[]
-  treatments          Treatment[]
-  medicalHistory      MedicalRecord[]
-  owner               User            @relation(fields: [ownerId], references: [id])
-  vaccinations        Vaccination[]
-  clinicPatients      ClinicPatient[] // fichas de esta mascota en veterinarias (vinculadas con código)
-  members             PetMember[] // familiares con acceso (ver src/lib/access.ts)
-  shareLinks          ShareLink[] // invitaciones y links para el veterinario
+  isLost               Boolean         @default(false)
+  lostSince            DateTime?
+  lostMessage          String?
+  attachments          Attachment[]
+  dewormings           Deworming[]
+  weights              WeightRecord[]
+  treatments           Treatment[]
+  medicalHistory       MedicalRecord[]
+  owner                User            @relation(fields: [ownerId], references: [id])
+  vaccinations         Vaccination[]
+  clinicPatients       ClinicPatient[] // fichas de esta mascota en veterinarias (vinculadas con código)
+  members              PetMember[] // familiares con acceso (ver src/lib/access.ts)
+  shareLinks           ShareLink[] // invitaciones y links para el veterinario
 }
 
 // ==========================================================
@@ -1020,4 +1029,76 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ==========================================================
+// REFUGIOS Y RESCATISTAS (src/routes/shelters.ts)
+// Se verifican a mano (admin, como las matrículas). Verificado: quien lo administra tiene Pro gratis.
+// Sus animales son Pet con shelterId: tienen toda la ficha, la placa y el modo perdida, y al
+// adoptarse pasan a la cuenta del adoptante con PetTransfer.
+// ==========================================================
+model Shelter {
+  id          String    @id @default(cuid())
+  slug        String    @unique // página pública /adopta/:slug
+  name        String
+  kind        String // SHELTER | RESCUER | ORG
+  city        String
+  province    String
+  phone       String
+  email       String?
+  instagram   String?
+  description String?
+  logoUrl     String?
+  taxId       String? // CUIT o personería, si tiene
+  docPhotoId  String? // foto de respaldo (privada en Cloudinary): personería, nota municipal, redes...
+  status      String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewNote  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  members ShelterMember[]
+  invites ShelterInvite[]
+  animals Pet[]           @relation("ShelterAnimals")
+}
+
+model ShelterMember {
+  id        String   @id @default(cuid())
+  shelterId String
+  userId    String
+  role      String // OWNER | VOLUNTEER
+  createdAt DateTime @default(now())
+
+  shelter Shelter @relation(fields: [shelterId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([shelterId, userId])
+  @@index([userId])
+}
+
+model ShelterInvite {
+  id        String    @id @default(cuid())
+  shelterId String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  shelter Shelter @relation(fields: [shelterId], references: [id], onDelete: Cascade)
+}
+
+// Pasar una mascota a otra cuenta (adopción desde un refugio, o un dueño que la da).
+// Link de un solo uso que vence a los 7 días; lo acepta quien la recibe con su cuenta.
+model PetTransfer {
+  id         String    @id @default(cuid())
+  petId      String
+  token      String    @unique
+  fromUserId String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  toUserId   String?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  pet Pet @relation(fields: [petId], references: [id], onDelete: Cascade)
 }

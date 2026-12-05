@@ -6,7 +6,7 @@ import { prisma } from '../db.js'
 // - Al registrarse: 30 días de prueba con todo lo de Pro, sin tarjeta.
 // - Plan pago (STANDARD | PRO) vigente hasta planExpiresAt.
 // - Sin prueba ni plan vigente: solo lectura (la placa QR y el modo perdida siguen andando).
-// - Los ADMIN siempre tienen Pro.
+// - Los ADMIN siempre tienen Pro, y quien administra un refugio verificado también (plan Refugio, gratis).
 // ==========================================================
 
 export const TRIAL_DAYS = 30
@@ -32,12 +32,18 @@ type SubscriptionFields = {
   plan: 'STANDARD' | 'PRO' | null
   planExpiresAt: Date | null
   trialEndsAt: Date | null
+  shelterMembers?: { id: string }[] // administra un refugio verificado
 }
 
-export const subscriptionSelect = { role: true, plan: true, planExpiresAt: true, trialEndsAt: true } as const
+export const subscriptionSelect = {
+  role: true, plan: true, planExpiresAt: true, trialEndsAt: true,
+  shelterMembers: { where: { role: 'OWNER', shelter: { status: 'APPROVED' } }, select: { id: true }, take: 1 },
+} as const
 
 export function computeTier(u: SubscriptionFields, now = new Date()): Tier {
   if (u.role === 'ADMIN') return 'PRO'
+  // Plan Refugio: quien administra un refugio verificado tiene todo lo de Pro, gratis
+  if (u.shelterMembers?.length) return 'PRO'
   if (u.plan && u.planExpiresAt && u.planExpiresAt > now) return u.plan
   if (u.trialEndsAt && u.trialEndsAt > now) return 'TRIAL'
   return 'EXPIRED'

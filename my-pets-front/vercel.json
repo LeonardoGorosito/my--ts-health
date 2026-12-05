@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/(vet|invitacion|documento|recibo)/(.*)",
+      "source": "/(vet|invitacion|documento|recibo|transferir|refugio)/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

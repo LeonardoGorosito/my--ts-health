@@ -1,8 +1,8 @@
-import { FastifyInstance } from 'fastify'
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { prisma } from '../db.js' 
 import { authenticate } from '../hooks/authenticate.js'
-import { requirePetSlot } from '../lib/subscription.js'
+import { getSubscription, requirePetSlot } from '../lib/subscription.js'
 import { accessibleBy, guardPet, petPermissions } from '../lib/access.js'
 import cloudinary from '../lib/cloudinary.js'
 import { destroyCloudinaryUrl } from '../lib/cloudinary-assets.js'
@@ -73,7 +73,8 @@ export default async function petRoutes(app: FastifyInstance) {
     try {
       // Propias y compartidas conmigo (las compartidas traen el nombre del dueño)
       const pets = await prisma.pet.findMany({
-        where: accessibleBy(req.user.sub),
+        // Los animales de un refugio se ven en /refugio, no en "Mis mascotas"
+        where: { ...accessibleBy(req.user.sub), shelterId: null },
         orderBy: { createdAt: 'desc' },
         include: {
           owner: { select: { name: true, lastname: true } },
@@ -92,7 +93,23 @@ export default async function petRoutes(app: FastifyInstance) {
   })
 
   // 2. CREAR (POST /pets)
-  app.post('/', { preHandler: [authenticate, requirePetSlot] }, async (req, reply) => {
+  // ?shelterId=: animal de un refugio. No cuenta en el límite de mascotas propias y queda a nombre de
+  // quien administra el refugio; hace falta ser del equipo y que esa cuenta no esté en solo lectura.
+  const petSlotOrShelter = async (req: FastifyRequest, reply: FastifyReply) => {
+    const { shelterId } = req.query as { shelterId?: string }
+    if (!shelterId) return requirePetSlot(req, reply)
+    const member = await prisma.shelterMember.findUnique({ where: { shelterId_userId: { shelterId, userId: req.user.sub } } })
+    if (!member) return reply.status(404).send({ message: 'Refugio no encontrado' })
+    const owner = await prisma.shelterMember.findFirst({ where: { shelterId, role: 'OWNER' }, select: { userId: true } })
+    if (!owner || (await getSubscription(owner.userId)).limits.readOnly) {
+      return reply.code(402).send({ code: 'SUBSCRIPTION_EXPIRED', message: 'La cuenta del refugio está en solo lectura hasta que lo verifiquemos o elija un plan.' })
+    }
+    ;(req as FastifyRequest & { shelterOwnerId?: string }).shelterOwnerId = owner.userId
+  }
+
+  app.post('/', { preHandler: [authenticate, petSlotOrShelter] }, async (req, reply) => {
+    const { shelterId } = req.query as { shelterId?: string }
+    const shelterOwnerId = (req as FastifyRequest & { shelterOwnerId?: string }).shelterOwnerId
     const parts = req.parts()
     const data: any = {}
     
@@ -128,7 +145,8 @@ export default async function petRoutes(app: FastifyInstance) {
           profileImageUrl: data.profileImageUrl,
           bannerImageUrl: data.bannerImageUrl,
           birthDate,
-          ownerId: req.user.sub
+          ownerId: shelterOwnerId ?? req.user.sub,
+          ...(shelterId && shelterOwnerId ? { shelterId, adoptionStatus: 'IN_CARE' } : {}),
         }
       })
       return reply.status(201).send(pet)

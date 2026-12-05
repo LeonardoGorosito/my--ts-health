@@ -2,23 +2,14 @@ import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { ThemeToggle } from './ThemeToggle'
-import { 
-  User, 
-  Settings, 
-  LogOut, 
-  ChevronRight,
-  QrCode,
-  LayoutDashboard,
-  CreditCard,
-  ShieldCheck,
-  Stethoscope,
-  KeyRound
-} from 'lucide-react'
+import { User, Settings, LogOut, ChevronRight, QrCode, LayoutDashboard, CreditCard, ShieldCheck, Stethoscope, KeyRound, HeartHandshake, PlayCircle } from 'lucide-react'
 import { useMyClinics } from '../lib/clinic'
+import { useMyShelters } from '../lib/shelter'
 
 export function ProfileDropdown() {
   const { user, logout } = useAuth()
   const { data: clinics } = useMyClinics(!!user)
+  const { data: shelters } = useMyShelters()
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -62,10 +53,16 @@ export function ProfileDropdown() {
           <MenuLink to="/configuracion" icon={<Settings size={18} />} label="Configuración" onClick={() => setIsOpen(false)} />
           <MenuLink to="/app/qr" icon={<QrCode size={18} />} label="Código QR Mascotas" onClick={() => setIsOpen(false)} />
           <MenuLink to="/app/plan" icon={<CreditCard size={18} />} label="Mi plan" onClick={() => setIsOpen(false)} />
+          <MenuLink to="/tutoriales" icon={<PlayCircle size={18} />} label="Tutoriales" onClick={() => setIsOpen(false)} />
           {clinics?.length ? (
             <MenuLink to="/clinica" icon={<Stethoscope size={18} />} label="Mi veterinaria" onClick={() => setIsOpen(false)} />
           ) : (
             <MenuLink to="/veterinarias/registro" icon={<Stethoscope size={18} />} label="Soy veterinario/a" onClick={() => setIsOpen(false)} />
+          )}
+          {shelters?.length ? (
+            <MenuLink to="/refugio" icon={<HeartHandshake size={18} />} label="Mi refugio" onClick={() => setIsOpen(false)} />
+          ) : (
+            <MenuLink to="/refugios/registro" icon={<HeartHandshake size={18} />} label="Soy refugio o rescatista" onClick={() => setIsOpen(false)} />
           )}
           <MenuLink to="/perfil#codigo-veterinaria" icon={<KeyRound size={18} />} label="Código para mi veterinaria" onClick={() => setIsOpen(false)} />
           {user?.role === 'ADMIN' && (

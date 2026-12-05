@@ -42,6 +42,12 @@ Un video por función, armado a partir de todo lo que se fue sumando a la app (h
 - **Guion:** cargar un tratamiento con la hora de la primera toma → bloquear el celular → llega la notificación → tocarla abre la ficha de Toby.
 - **Qué grabar:** el celular real: instalar desde el navegador, el ícono en la pantalla de inicio y la notificación en la pantalla bloqueada.
 
+### 38. La ficha viaja con el perro
+- **Qué resuelve:** el refugio carga a cada animal con su ficha (vacunas, castración, tratamientos) y lo publica en su página de adopciones. Cuando una familia adopta, recibe con un link la ficha completa y la placa QR sigue andando con sus datos. Gratis para refugios verificados.
+- **Gancho:** *"Te llevás al perro… y también toda su historia clínica."*
+- **Guion:** refugio marca a Lola "En adopción" → la familia la ve en la página del refugio y escribe por WhatsApp → el refugio toca "Adopción" y manda el link → la familia lo acepta y Lola aparece en su app con todas sus vacunas.
+- **Qué grabar:** la página de adopciones en un celular, el botón de WhatsApp y la ficha de Lola apareciendo en "Mis mascotas" de la familia.
+
 ### 2. Modo mascota perdida en un toque
 - **Qué resuelve:** con un toque, la placa pasa a mostrar un aviso rojo de "¡Estoy perdido/a!" con tu mensaje (dónde se perdió, si es asustadiza, si hay recompensa).
 - **Gancho:** *"Un botón que cambia todo cuando más lo necesitás."*

@@ -29,6 +29,8 @@ import clinicImportRoutes from './routes/clinic-import.js'
 import clinicConsentRoutes from './routes/clinic-consents.js'
 import tagRoutes from './routes/tag.js'
 import pushRoutes from './routes/push.js'
+import shelterRoutes from './routes/shelters.js'
+import transferRoutes from './routes/transfers.js'
 
 // trustProxy: en Vercel la IP real del cliente viene en X-Forwarded-For (necesario para el rate limit)
 const app = Fastify({ logger: true, trustProxy: true })
@@ -88,6 +90,8 @@ await app.register(auth, { prefix: '/auth' })
 app.register(petRoutes, { prefix: '/pets' })
 app.register(tagRoutes, { prefix: '/pets' }) // placa QR: página pública, escaneos y avisos
 app.register(pushRoutes, { prefix: '/push' }) // notificaciones al celular
+app.register(shelterRoutes, { prefix: '/shelters' }) // refugios y rescatistas
+app.register(transferRoutes, { prefix: '/transfers' }) // pasar una mascota a otra cuenta (adopciones)
 
 // 5. AQUÍ REGISTRAMOS LA RUTA DE UPLOAD
 // Esto habilita el endpoint: POST http://localhost:3000/upload

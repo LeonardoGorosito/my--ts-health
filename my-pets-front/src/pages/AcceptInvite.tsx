@@ -57,7 +57,7 @@ export function AcceptInvite() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <AuthTopBar />
-      <main className="mx-auto flex max-w-md flex-col items-center px-6 py-12 text-center">
+      <main className="mx-auto flex max-w-md flex-col items-center px-6 pb-12 pt-24 text-center">
         {error || !info ? (
           <>
             <Placo size={110} mood="sad" title="Placo triste" />

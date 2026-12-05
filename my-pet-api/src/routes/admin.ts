@@ -105,6 +105,39 @@ export default async function adminRoutes(app: FastifyInstance) {
     return { subscription: await getClinicSubscription(clinicId) }
   })
 
+  const reviewSchema = z.object({
+    status: z.enum(['APPROVED', 'REJECTED']),
+    note: z.string().trim().max(300).optional(),
+  })
+
+  // ---------------------------------------------------------------
+  // REFUGIOS: verificar que son reales (GET /admin/shelters?status=PENDING, PUT /admin/shelters/:id)
+  // Aprobado = plan Refugio gratis para quien lo administra (lib/subscription.ts) y página pública.
+  // ---------------------------------------------------------------
+  app.get('/shelters', { preHandler: [authenticate, requireAdmin] }, async (req) => {
+    const { status } = req.query as { status?: string }
+    const shelters = await prisma.shelter.findMany({
+      where: { status: status === 'APPROVED' || status === 'REJECTED' ? status : 'PENDING' },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+      include: { members: { where: { role: 'OWNER' }, select: { user: { select: { name: true, lastname: true, email: true } } } }, _count: { select: { animals: true } } },
+    })
+    return shelters.map(({ docPhotoId, members, ...s }) => ({ ...s, owner: members[0]?.user ?? null, docUrl: licensePhotoUrl(docPhotoId) }))
+  })
+
+  app.put('/shelters/:id', { preHandler: [authenticate, requireAdmin] }, async (req, reply) => {
+    const { id } = req.params as { id: string }
+    const parsed = reviewSchema.safeParse(req.body)
+    if (!parsed.success) return reply.code(400).send({ message: 'Datos inválidos' })
+    if (parsed.data.status === 'REJECTED' && !parsed.data.note) return reply.code(400).send({ message: 'Escribí el motivo: lo va a ver el refugio' })
+    const { count } = await prisma.shelter.updateMany({
+      where: { id },
+      data: { status: parsed.data.status, reviewNote: parsed.data.status === 'REJECTED' ? parsed.data.note : null, reviewedAt: new Date() },
+    })
+    if (count === 0) return reply.code(404).send({ message: 'Refugio no encontrado' })
+    return { message: parsed.data.status === 'APPROVED' ? 'Refugio verificado' : 'Refugio rechazado' }
+  })
+
   // ---------------------------------------------------------------
   // MATRÍCULAS DE VETERINARIOS (GET /admin/licenses?status=PENDING)
   // Devuelve una URL firmada y temporal para ver la foto del carnet.
@@ -130,10 +163,6 @@ export default async function adminRoutes(app: FastifyInstance) {
     }))
   })
 
-  const reviewSchema = z.object({
-    status: z.enum(['APPROVED', 'REJECTED']),
-    note: z.string().trim().max(300).optional(),
-  })
 
   app.put('/licenses/:memberId', { preHandler: [authenticate, requireAdmin] }, async (req, reply) => {
     const { memberId } = req.params as { memberId: string }

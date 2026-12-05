@@ -93,7 +93,27 @@ const sections: LegalSection[] = [
           <li>
             <strong>Con el veterinario:</strong> creás un link de solo lectura que vence a los 7 días. Cualquier persona que tenga ese link puede ver, sin crear una cuenta, la ficha de salud de la mascota con tu nombre, teléfono y email. Los archivos adjuntos no se muestran (solo sus nombres). Mandalo solo a quien corresponda; si se lo mandaste a otra persona por error, revocalo.
           </li>
+          <li>
+            <strong>Pasar la mascota a otra persona:</strong> creás un link de un solo uso que vence a los 7 días. Cuando la otra persona lo acepta con su cuenta, recibe la ficha completa de la mascota y deja de estar en la tuya. Al pasarla se cortan los accesos de tu familia, los links para el veterinario y el vínculo con veterinarias, y la placa deja de mostrar tus datos de contacto.
+          </li>
         </ul>
+      </>
+    ),
+  },
+  {
+    id: 'refugios',
+    title: 'Refugios y rescatistas',
+    body: (
+      <>
+        <p>
+          Si registrás un refugio, guardamos sus datos (nombre, tipo, ciudad, teléfono, email, Instagram, descripción, logo y, si los cargás, CUIT o personería) y una foto de respaldo para verificarlo. La foto se guarda como archivo privado: solo la ve quien revisa la verificación. Los animales del refugio quedan a nombre de quien lo administra, y los voluntarios que suma ven y cargan su ficha de salud.
+        </p>
+        <p>
+          Cuando el refugio está verificado, su página de adopciones es <strong>pública</strong> y puede aparecer en buscadores: muestra los datos del refugio de arriba (salvo el CUIT y la foto de respaldo) y, de los animales que marca “En adopción” o “Reservado”, la foto, el nombre, la especie, la raza, el sexo, la edad, si está castrado y el texto que escriba. Nunca muestra su historial médico.
+        </p>
+        <p>
+          Cuando una familia adopta, recibe la ficha completa del animal con un link de un solo uso. El refugio solo conserva el nombre del animal y la fecha de adopción, sin datos de la familia.
+        </p>
       </>
     ),
   },

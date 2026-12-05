@@ -194,6 +194,25 @@ const sections: LegalSection[] = [
     ),
   },
   {
+    id: 'refugios',
+    title: 'Refugios y rescatistas',
+    body: (
+      <>
+        <ul>
+          <li>
+            <strong>Plan Refugio:</strong> es gratis para refugios, rescatistas y organizaciones protectoras sin fines de lucro que verifiquemos. Revisamos a mano los datos y la foto de respaldo, y podemos pedir más información. Mientras está verificado, la cuenta de quien lo administra tiene todo lo del plan Pro sin costo. Podemos quitar la verificación si los datos no son reales o si la cuenta se usa para criar o vender animales.
+          </li>
+          <li>
+            <strong>Adopciones:</strong> PetHealth no interviene en las adopciones. Cada refugio decide a quién entrega cada animal, con sus propios requisitos, y es responsable de lo que publica sobre él.
+          </li>
+          <li>
+            <strong>Pasar una mascota a otra cuenta:</strong> al crear el link declarás que podés entregarla. La transferencia no se puede deshacer desde la app: si fue un error, la otra persona tiene que devolverla con otro link.
+          </li>
+        </ul>
+      </>
+    ),
+  },
+  {
     id: 'responsabilidad',
     title: 'Responsabilidad',
     body: (

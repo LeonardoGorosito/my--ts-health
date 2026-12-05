@@ -32,9 +32,10 @@ type AddPetModalProps = {
   isOpen: boolean
   onClose: () => void
   onPetAdded?: () => void
+  shelterId?: string // alta de un animal de un refugio (no cuenta en el límite de mascotas propias)
 }
 
-export function AddPetModal({ isOpen, onClose, onPetAdded }: AddPetModalProps) {
+export function AddPetModal({ isOpen, onClose, onPetAdded, shelterId }: AddPetModalProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [selectedSpecies, setSelectedSpecies] = useState<Species>('CAT')
   const SpeciesIcon = speciesInfo(selectedSpecies).icon
@@ -124,7 +125,8 @@ export function AddPetModal({ isOpen, onClose, onPetAdded }: AddPetModalProps) {
       // (Asumo que lo ajustaremos o que ya soporta multipart como el PUT)
       
       await api.post('/pets', formData, {
-         headers: { 'Content-Type': 'multipart/form-data' }
+         headers: { 'Content-Type': 'multipart/form-data' },
+         params: shelterId ? { shelterId } : undefined,
       })
 
       toast.success('¡Mascota agregada exitosamente!')

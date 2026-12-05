@@ -5,7 +5,8 @@ import { getSubscription } from './subscription.js'
 // ==========================================================
 // ACCESO A UNA MASCOTA
 // - OWNER: el dueño (Pet.ownerId).
-// - CAREGIVER: un familiar que aceptó una invitación (PetMember).
+// - CAREGIVER: un familiar que aceptó una invitación (PetMember), o un voluntario del refugio
+//   que tiene al animal (el que administra el refugio es el dueño: Pet.ownerId).
 // Escribir depende del plan del DUEÑO: los invitados no necesitan pagar,
 // y si el plan del dueño vence, nadie puede editar (la placa sigue andando).
 // ==========================================================
@@ -15,16 +16,20 @@ export type PetRole = 'OWNER' | 'CAREGIVER'
 export async function petAccess(petId: string, userId: string) {
   const pet = await prisma.pet.findUnique({
     where: { id: petId },
-    select: { id: true, ownerId: true, members: { where: { userId }, select: { id: true } } },
+    select: {
+      id: true, ownerId: true,
+      members: { where: { userId }, select: { id: true } },
+      shelter: { select: { members: { where: { userId }, select: { id: true } } } },
+    },
   })
   if (!pet) return null
-  const role: PetRole | null = pet.ownerId === userId ? 'OWNER' : pet.members.length > 0 ? 'CAREGIVER' : null
+  const role: PetRole | null = pet.ownerId === userId ? 'OWNER' : pet.members.length > 0 || (pet.shelter?.members.length ?? 0) > 0 ? 'CAREGIVER' : null
   return role ? { petId: pet.id, ownerId: pet.ownerId, role } : null
 }
 
-// Filtro de Prisma: mascotas propias o compartidas con el usuario
+// Filtro de Prisma: mascotas propias, compartidas con el usuario o de un refugio donde colabora
 export const accessibleBy = (userId: string) => ({
-  OR: [{ ownerId: userId }, { members: { some: { userId } } }],
+  OR: [{ ownerId: userId }, { members: { some: { userId } } }, { shelter: { members: { some: { userId } } } }],
 })
 
 type GuardOptions = {

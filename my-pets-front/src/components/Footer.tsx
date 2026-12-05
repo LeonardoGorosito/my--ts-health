@@ -35,6 +35,7 @@ export default function Footer() {
           <nav aria-label="Legal y soporte">
             <h4 className="font-black text-xs uppercase tracking-widest text-gray-900 dark:text-gray-300 mb-6">Soporte</h4>
             <ul className="space-y-4 text-sm font-bold">
+              <li><Link to="/tutoriales" className={linkClass}>Tutoriales</Link></li>
               <li><Link to="/terminos" className={linkClass}>Términos y condiciones</Link></li>
               <li><Link to="/privacidad" className={linkClass}>Privacidad</Link></li>
               {LEGAL.email && (

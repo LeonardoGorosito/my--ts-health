@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
-import { Check, Copy, Link2, Stethoscope, Trash2, Users, X } from 'lucide-react'
+import { ArrowRightLeft, Check, Copy, Link2, Stethoscope, Trash2, Users, X } from 'lucide-react'
 import { api } from '../lib/axios'
+import { TransferModal } from './TransferModal'
 
 // ==========================================================
 // COMPARTIR MASCOTA (solo el dueño)
@@ -30,6 +31,7 @@ interface Props {
 export function ShareModal({ isOpen, onClose, petId, petName }: Props) {
   const [state, setState] = useState<ShareState | null>(null)
   const [creating, setCreating] = useState<'FAMILY' | 'VET' | null>(null)
+  const [transfer, setTransfer] = useState(false)
 
   const load = async () => {
     try {
@@ -206,8 +208,18 @@ export function ShareModal({ isOpen, onClose, petId, petName }: Props) {
                 <Link2 size={18} aria-hidden="true" /> {creating === 'VET' ? 'Creando...' : 'Crear link para el veterinario'}
               </button>
             </section>
+
+            {/* TRANSFERIR: la mascota pasa a otra cuenta (la das, o la adoptan) */}
+            <section aria-labelledby="share-transfer" className="mt-8 border-t border-gray-100 pt-6 dark:border-zinc-800">
+              <h3 id="share-transfer" className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
+                <ArrowRightLeft size={18} aria-hidden="true" className="text-emerald-600 dark:text-emerald-400" /> Pasarla a otra persona
+              </h3>
+              <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">Si {petName} se va a vivir con otra familia, le pasás su ficha completa y deja de estar en tu cuenta.</p>
+              <button type="button" onClick={() => setTransfer(true)} className="mt-3 text-sm font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-900 dark:text-emerald-300">Transferir a {petName}</button>
+            </section>
           </>
         )}
+        {transfer && <TransferModal petId={petId} petName={petName} onClose={() => setTransfer(false)} />}
       </div>
     </div>
   )

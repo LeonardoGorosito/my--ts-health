@@ -11,6 +11,7 @@ import { ProfileDropdown } from './ProfileDropdown'
 import { NotificationsModal } from './NotificationsModal'
 import { Logo } from './brand/Logo'
 import { useMyClinics } from '../lib/clinic'
+import { useMyShelters } from '../lib/shelter'
 
 export type Alert = {
   id: string;
@@ -286,16 +287,18 @@ export default function Navbar() {
   )
 }
 
-// "Mis mascotas | Mi clínica": solo aparece si el usuario es parte de una veterinaria
+// "Mis mascotas | Mi clínica | Mi refugio": solo aparece si el usuario es parte de una veterinaria o un refugio
 function SectionSwitch() {
   const { data: clinics } = useMyClinics()
-  if (!clinics?.length) return null
+  const { data: shelters } = useMyShelters()
+  if (!clinics?.length && !shelters?.length) return null
   const item = ({ isActive }: { isActive: boolean }) =>
     `rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${isActive ? 'bg-white text-emerald-800 shadow-sm dark:bg-zinc-900 dark:text-emerald-300' : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white'}`
   return (
     <nav aria-label="Sección" className="ml-4 mr-auto hidden rounded-xl sm:flex bg-gray-100 p-1 dark:bg-zinc-800">
       <NavLink to="/app" className={item}>Mis mascotas</NavLink>
-      <NavLink to="/clinica" className={item}>Mi clínica</NavLink>
+      {!!clinics?.length && <NavLink to="/clinica" className={item}>Mi clínica</NavLink>}
+      {!!shelters?.length && <NavLink to="/refugio" className={item}>Mi refugio</NavLink>}
     </nav>
   )
 }

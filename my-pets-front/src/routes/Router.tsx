@@ -42,6 +42,12 @@ import { HospitalizationPage } from '../pages/clinic/HospitalizationPage'
 import { ClinicStock, StockProductPage } from '../pages/clinic/ClinicStock'
 import { DocumentPage } from '../pages/public/DocumentPage'
 import { ReceiptPage } from '../pages/public/ReceiptPage'
+import { AdoptPage } from '../pages/public/AdoptPage'
+import { Tutorials } from '../pages/public/Tutorials'
+import { AcceptTransfer } from '../pages/AcceptTransfer'
+import { ShelterSignup } from '../pages/shelter/ShelterSignup'
+import { ShelterHome } from '../pages/shelter/ShelterHome'
+import { ShelterInviteAccept } from '../pages/shelter/ShelterInviteAccept'
 import { CashLayout } from '../pages/clinic/billing/CashLayout'
 import { CashDay } from '../pages/clinic/billing/CashDay'
 import { SalesList, SaleDetail } from '../pages/clinic/billing/Sales'
@@ -109,6 +115,11 @@ export function AppRouter() {
       <Route path="/invitacion/:token" element={<AcceptInvite />} />
       {/* Invitación al equipo de una veterinaria (con o sin sesión) */}
       <Route path="/clinica/invitacion/:token" element={<ClinicInviteAccept />} />
+      {/* REFUGIOS: página de adopciones, invitación de voluntarios y recibir una mascota */}
+      <Route path="/adopta/:slug" element={<AdoptPage />} />
+      <Route path="/tutoriales" element={<Tutorials />} />
+      <Route path="/refugio/invitacion/:token" element={<ShelterInviteAccept />} />
+      <Route path="/transferir/:token" element={<AcceptTransfer />} />
 
       {/* =================================================================
           ZONA PRIVADA (Requiere iniciar sesión)
@@ -140,6 +151,8 @@ export function AppRouter() {
 
         {/* VETERINARIAS: alta con matrícula y sección de gestión de la clínica */}
         <Route path="/veterinarias/registro" element={<ProtectedRoute><ClinicSignup /></ProtectedRoute>} />
+        <Route path="/refugios/registro" element={<ProtectedRoute><ShelterSignup /></ProtectedRoute>} />
+        <Route path="/refugio" element={<ProtectedRoute><ShelterHome /></ProtectedRoute>} />
         <Route path="/clinica" element={<ProtectedRoute><ClinicShell /></ProtectedRoute>}>
           <Route index element={<ClinicHome />} />
           <Route path="agenda" element={<ClinicAgenda />} />
