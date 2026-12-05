@@ -23,13 +23,13 @@ export const AUDIENCE_LABEL: Record<Audience, string> = { owner: 'Dueños', vet:
 export const TUTORIALS: Tutorial[] = [
   // ---------- Dueños ----------
   {
-    id: 'owner-full', audience: 'owner', full: true, youtubeId: null,
+    id: 'owner-full', audience: 'owner', full: true, youtubeId: 'SyDXk08Qbxk',
     title: 'PetHealth de punta a punta',
     summary: 'Todo lo que podés hacer con la ficha de tu mascota, la placa QR y los avisos.',
     steps: ['Mirá los videos de abajo, uno por cada cosa que podés hacer.'],
   },
   {
-    id: 'owner-ficha', audience: 'owner', youtubeId: null,
+    id: 'owner-ficha', audience: 'owner', youtubeId: 'B7Ueif4mgrI',
     title: 'Su salud, en un solo lugar',
     summary: 'Cargá a tu mascota, sus vacunas y desparasitaciones, y te avisamos cuando vencen.',
     steps: [
@@ -41,7 +41,7 @@ export const TUTORIALS: Tutorial[] = [
     link: { to: '/app', label: 'Ir a Mis mascotas' },
   },
   {
-    id: 'owner-placa', audience: 'owner', youtubeId: null,
+    id: 'owner-placa', audience: 'owner', youtubeId: 'pBM4bHBdNVQ',
     title: 'La placa QR que te avisa',
     summary: 'Diseñala, imprimila o mandala a grabar, y enterate cada vez que alguien la escanea.',
     steps: [
@@ -53,7 +53,7 @@ export const TUTORIALS: Tutorial[] = [
     link: { to: '/app/qr', label: 'Ir a Placa QR' },
   },
   {
-    id: 'owner-perdida', audience: 'owner', youtubeId: null,
+    id: 'owner-perdida', audience: 'owner', youtubeId: 'vmHpL60UZ5o',
     title: 'Si se pierde',
     summary: 'Activá el modo perdida y armá el cartel “Se busca” en un minuto.',
     steps: [
@@ -64,7 +64,7 @@ export const TUTORIALS: Tutorial[] = [
     ],
   },
   {
-    id: 'owner-tratamientos', audience: 'owner', youtubeId: null,
+    id: 'owner-tratamientos', audience: 'owner', youtubeId: 'uCtNVQOtsQ4',
     title: 'Que no se te pase ninguna toma',
     summary: 'Cargá un tratamiento con la hora de la primera toma y te avisamos en cada dosis.',
     steps: [
@@ -75,7 +75,7 @@ export const TUTORIALS: Tutorial[] = [
     ],
   },
   {
-    id: 'owner-compartir', audience: 'owner', youtubeId: null,
+    id: 'owner-compartir', audience: 'owner', youtubeId: '3yv2aLndxWo',
     title: 'Compartila con tu familia y tu veterinario',
     summary: 'Invitá a tu familia a cuidarla y mandale la ficha a tu veterinario o en PDF.',
     steps: [
@@ -86,7 +86,7 @@ export const TUTORIALS: Tutorial[] = [
     ],
   },
   {
-    id: 'owner-app', audience: 'owner', youtubeId: null,
+    id: 'owner-app', audience: 'owner', youtubeId: 'BRZjxI3XUz8',
     title: 'Llevala en el celular',
     summary: 'Instalala como una app y recibí los avisos en el celular.',
     steps: [
